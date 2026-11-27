@@ -10,12 +10,12 @@ Node.js 24+, npm. Scaffolded with create-next-app, TypeScript, App Router and ES
 
 ```powershell
 npm install
-Copy-Item .env.example .env.local
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 # Edit .env.local: set a strong OPS_PASSWORD; leave the other values blank for now.
 npm run dev
 ```
 
-Open <http://localhost:3000/ops>, sign in and see the light-theme sample preview. While Supabase is unconfigured, totals, ticket counts and the latest 50 sales use fictional rows from `lib/sample-data.ts`; both charts use aggregates of the same sample rows. The page and sections are labeled sample data, and all ticket types, prices, dates and buyer details are illustrative. The dataset contains 128 succeeded payments (CAD 6,400 gross) and six other-status payments for UI examples. Configuring Supabase switches cards, summaries and sales to database rows; database errors never fall back to samples. The charts remain labeled sample previews until connected to live aggregates. A completely unset environment still builds and shows login setup instructions. No Supabase account has been created, migration executed, webhook registered, or Vercel project connected/deployed. Restart the dev server after changing env vars.
+Open <http://localhost:3000/ops>, sign in and see the light-theme sample preview. While Supabase is unconfigured, totals, ticket counts and the latest 50 sales use fictional rows from `lib/sample-data.ts`; both charts use aggregates of the same sample rows. The page and sections are labeled sample data, and all ticket types, prices, dates and buyer details are illustrative. The dataset contains 128 succeeded payments (CAD 6,400 gross) and six other-status payments for UI examples. Configuring Supabase switches cards, summaries and sales to database rows; database errors never fall back to samples. The charts remain labeled sample previews until connected to live aggregates. A completely unset environment still builds and shows login setup instructions. Supabase is now provisioned for local ops use (see below); Zeffy and Vercel remain unconnected. Restart the dev server after changing env vars.
 
 The **Export CSV / Coming soon** button is intentionally disabled as a UI placeholder. The gated `/api/ops/export` endpoint already exists; connect the button after validating real synced data. Sample rows are never written to Supabase or included in exports; preview data is used only for the UI.
 
@@ -38,8 +38,8 @@ npm run build
 | Server-only env var | Used for |
 | --- | --- |
 | `OPS_PASSWORD` | Shared login and signing eight-hour HttpOnly cookies; changing it invalidates sessions |
-| `SUPABASE_URL` | Supabase project URL, when created |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server database reads/writes; never a browser key |
+| `SUPABASE_URL` | Supabase project API URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Current `sb_secret_...` server key for database reads/writes; never a browser key |
 | `ZEFFY_WEBHOOK_SECRET` | Verify `Zeffy-Signature` |
 | `ZEFFY_API_KEY` | Bearer-authenticated GET of payment state for ID-only updates |
 
@@ -47,11 +47,28 @@ Cookies use SameSite=Strict and Secure in production (production login requires 
 
 The handler uses Node HMAC-SHA256 over `{t}.{rawBody}`, constant-time signature comparison and a five-minute timestamp tolerance. Updates fetch `GET https://api.zeffy.com/api/v1/payments/{id}`. Successful upserts return `200`; failures return non-2xx for retry. Reference: [Zeffy API documentation](https://api.zeffy.com/api/docs).
 
+## Supabase setup
+
+The `conferencex-ops` project (`qnrbvvfgnmccondjgdsa`) belongs to `UofT-AI-Event-Hub` on the Free plan in Canada Central. The existing `001_attendees.sql` and subsequent `attendees_server_only` migration are applied. The table is empty: no fictional UI rows were uploaded. Each row remains one payment, with a unique `zeffy_payment_id`.
+
+RLS is enabled with no policies. The permission migration revokes all table privileges from `PUBLIC`, `anon` and `authenticated`, then grants `service_role` only SELECT, INSERT and UPDATE for dashboard/export reads and webhook upserts. Supabase's informational **RLS Enabled No Policy** notice is intentional for this server-only table; do not add public policies to silence it.
+
+In your existing ignored `.env.local`, preserve `OPS_PASSWORD` and set only:
+
+- `SUPABASE_URL` to the project's API URL.
+- `SUPABASE_SERVICE_ROLE_KEY` to the current secret key from **Project Settings > API Keys > Secret keys**. Despite the retained environment variable name, use an `sb_secret_...` key, which runs as `service_role`; do not use a publishable/anon key or a legacy JWT key for new setup. [Supabase key guidance](https://supabase.com/docs/guides/getting-started/api-keys).
+
+Never copy another developer's environment file into Git or overwrite an existing password. Restart the local server after editing environment variables. This machine's configuration is local only; no Vercel environment has been configured.
+
+Verification completed: zero database rows, expected columns and unique payment constraint, denied reads as both public API roles, successful secret-key read, authenticated `/ops` empty state, header-only authenticated CSV export, and unauthenticated export rejection. The existing charts remain labeled fictional previews; live chart work is separate. Unit tests, lint, typecheck and production build pass. No Zeffy integration or deployment was performed.
+
+Hosted migrations were applied through Supabase MCP. Their history versions were reconciled to the repository filenames (`001` and `20261127223340`) and verified so future CLI pushes do not reapply them.
+
 ## Remaining work
 
-This checklist is for the whole team; tasks can be picked up independently where dependencies allow. Supabase setup and deployment can wait while local UI work continues.
+This checklist is for the whole team; tasks can be picked up independently where dependencies allow. Deployment can wait while local UI work continues.
 
-- [ ] **Connect Supabase when ready.** Create a free project, run `supabase/migrations/001_attendees.sql`, and set the two Supabase env vars. Confirm RLS blocks public reads and server service-role access works (`lib/supabase.ts`).
+- [x] **Connect Supabase for local ops.** The Free project is configured locally, both attendees migrations are applied, public-role reads are denied, and server reads work. Other developers still need their own ignored local environment configuration (see Supabase setup above).
 - [ ] **Confirm Zeffy access and ConferenceX scope.** Set the Zeffy env vars when available and filter incoming payments to the ConferenceX campaign before accepting organization-wide events (`app/api/zeffy/webhook/route.ts`, `lib/zeffy.ts`).
 - [ ] **Validate payment mapping with a real test payment.** Check purchaser/attendee identity, email, ticket labels, cents, currency and payment time; retain sanitized sample payloads for tests (`lib/payment-mapping.ts`).
 - [ ] **Decide how to count multi-ticket orders.** The current schema stores one row per payment. Confirm whether payment counts are enough or whether quantities and ticket-level records need a follow-up migration (`lib/attendee-types.ts`, `supabase/migrations/`).
