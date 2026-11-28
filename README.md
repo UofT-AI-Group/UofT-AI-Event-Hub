@@ -28,9 +28,9 @@ npm run build
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes to every branch, pull requests targeting `main`, and manual dispatch. Four independent checks run on Node.js 24: **Lint**, **Typecheck**, **Unit tests**, and **Production build**. Each uses `npm ci` to install the locked dependencies. A failed check does not cancel the other checks; newer runs replace older runs for the same event and branch.
+`.github/workflows/ci.yml` runs only when a pull request targeting `main` is opened, updated with new commits, or reopened. Four independent checks run on Node.js 24: **Lint**, **Typecheck**, **Unit tests**, and **Production build**. Each uses `npm ci` to install the locked dependencies. A failed check does not cancel the other checks; newer runs replace older runs for the same pull request.
 
-These checks require no repository secrets or Supabase/Zeffy credentials. They run the existing seven unit tests and build the app without a local environment file. They do not deploy the app or apply database migrations. Browser and live integration coverage are separate follow-up work. After this workflow is merged, feature branches need to contain it to run checks on branch pushes; PR checks use the proposed merge with `main`.
+These checks require no repository secrets or Supabase/Zeffy credentials. They run the existing seven unit tests and build the app without a local environment file. They do not deploy the app or apply database migrations. Browser and live integration coverage are separate follow-up work. PR checks use the proposed merge with `main`; standalone branch pushes and pushes to `main` do not trigger this workflow.
 
 ## Routes and environment
 
