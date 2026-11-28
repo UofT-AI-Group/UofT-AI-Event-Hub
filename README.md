@@ -20,10 +20,17 @@ Open <http://localhost:3000/ops>, sign in and see the light-theme sample preview
 The **Export CSV / Coming soon** button is intentionally disabled as a UI placeholder. The gated `/api/ops/export` endpoint already exists; connect the button after validating real synced data. Sample rows are never written to Supabase or included in exports; preview data is used only for the UI.
 
 ```text
+npm run lint
 npm test
 npm run typecheck
 npm run build
 ```
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs only when a pull request targeting `main` is opened, updated with new commits, or reopened. Four independent checks run on Node.js 24: **Lint**, **Typecheck**, **Unit tests**, and **Production build**. Each uses `npm ci` to install the locked dependencies. A failed check does not cancel the other checks; newer runs replace older runs for the same pull request.
+
+These checks require no repository secrets or Supabase/Zeffy credentials. They run the existing seven unit tests and build the app without a local environment file. They do not deploy the app or apply database migrations. Browser and live integration coverage are separate follow-up work. PR checks use the proposed merge with `main`; standalone branch pushes and pushes to `main` do not trigger this workflow.
 
 ## Routes and environment
 
