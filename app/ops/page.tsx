@@ -6,6 +6,7 @@ import type { Attendee } from "@/lib/attendee-types";
 import { logout } from "@/app/ops/actions";
 import { MockCharts } from "@/app/ops/mock-charts";
 import { sampleAttendees } from "@/lib/sample-data";
+import SaleBrowser from "@/app/ops/sale-browser";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,6 @@ export default async function Ops() {
       revenue.set(currency, (revenue.get(currency) ?? 0) + row.amount_cents);
     }
   }
-  const recent = [...rows].sort((a, b) => (b.paid_at ?? b.created_at).localeCompare(a.paid_at ?? a.created_at)).slice(0, 50);
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to overview</a>
@@ -112,25 +112,19 @@ export default async function Ops() {
 
         <section className="panel sales-panel" aria-labelledby="recent">
           <div className="panel-heading">
-            <div><h2 id="recent">Recent sales</h2><p>{sample ? "The latest 50 fictional sample payment rows" : "The latest 50 synced payment rows"}</p></div>
-            <span className={`badge ${sample ? "badge-preview" : ""}`}>{sample ? `Sample data · ${recent.length} shown` : available ? `${recent.length} shown` : "Awaiting data"}</span>
+            <div><h2 id="recent">Recent sales</h2><p>{sample ? "Search, filter and sort fictional sample payment rows" : "Search, filter and sort synced payment rows"}</p></div>
+            <span className={`badge ${sample ? "badge-preview" : ""}`}>{sample ? `Sample data · ${rows.length} rows` : available ? `${rows.length} rows` : "Awaiting data"}</span>
           </div>
-          <div className="table-scroll" tabIndex={0} role="region" aria-label="Recent sales table">
+          {rows.length ? <SaleBrowser rows={rows} /> : <div className="table-scroll" tabIndex={0} role="region" aria-label="Recent sales table">
             <table>
               <thead><tr><th scope="col">Paid at (UTC)</th><th scope="col">Buyer</th><th scope="col">Ticket type</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead>
-              <tbody>{recent.length ? recent.map((row) => <tr key={row.id}>
-                <td className="date-cell">{row.paid_at ? new Date(row.paid_at).toISOString().replace("T", " ").replace(".000Z", " UTC") : "—"}</td>
-                <td><span className="buyer-name">{row.full_name || "Unnamed buyer"}</span><span className="buyer-email">{row.email || "No email recorded"}</span></td>
-                <td>{row.ticket_type || "Unknown"}</td>
-                <td className="amount-cell">{row.amount_cents === null ? "Unknown" : money(row.amount_cents, row.currency)}</td>
-                <td><span className={`badge ${row.status === "succeeded" ? "badge-success" : ""}`}>{row.status || "Unknown"}</span></td>
-              </tr>) : <tr><td colSpan={5} className="empty-cell">
+              <tbody><tr><td colSpan={5} className="empty-cell">
                 <div className="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h5" strokeLinecap="round" /></svg></div>
                 <strong>{failed ? "Sales could not be loaded" : "No sales recorded yet"}</strong>
                 <p>{failed ? "Refresh after checking your data connection." : "Payments will appear here after Zeffy sync is connected."}</p>
-              </td></tr>}</tbody>
+              </td></tr></tbody>
             </table>
-          </div>
+          </div>}
         </section>
 
         <footer className="dashboard-footer"><span>UofT AI · ConferenceX operations</span><span>Tickets, emails and check-in are managed in Zeffy.</span></footer>
