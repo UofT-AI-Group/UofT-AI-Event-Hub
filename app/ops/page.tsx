@@ -5,9 +5,8 @@ import { getAttendees } from "@/lib/attendees";
 import type { Attendee } from "@/lib/attendee-types";
 import { logout } from "@/app/ops/actions";
 import { MockCharts } from "@/app/ops/mock-charts";
-import { PaymentDetails } from "@/app/ops/payment-details";
-import { SalesRows } from "@/app/ops/sales-rows";
 import { sampleAttendees } from "@/lib/sample-data";
+import SaleBrowser from "@/app/ops/sale-browser";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +35,6 @@ export default async function Ops() {
       revenue.set(currency, (revenue.get(currency) ?? 0) + row.amount_cents);
     }
   }
-  const recent = [...rows].sort((a, b) => (b.paid_at ?? b.created_at).localeCompare(a.paid_at ?? a.created_at)).slice(0, 50);
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to overview</a>
@@ -114,10 +112,10 @@ export default async function Ops() {
 
         <section className="panel sales-panel" aria-labelledby="recent">
           <div className="panel-heading">
-            <div><h2 id="recent">Recent sales</h2><p>{sample ? "The latest 50 fictional sample payment rows" : "The latest 50 synced payment rows"}</p></div>
-            <span className={`badge ${sample ? "badge-preview" : ""}`}>{sample ? `Sample data · ${recent.length} shown` : available ? `${recent.length} shown` : "Awaiting data"}</span>
+            <div><h2 id="recent">Recent sales</h2><p>{sample ? "Search, filter and sort fictional sample payment rows" : "Search, filter and sort synced payment rows"}</p></div>
+            <span className={`badge ${sample ? "badge-preview" : ""}`}>{sample ? `Sample data · ${rows.length} rows` : available ? `${rows.length} rows` : "Awaiting data"}</span>
           </div>
-          <div className="table-scroll" tabIndex={0} role="region" aria-label="Recent sales table">
+          {rows.length ? <SaleBrowser rows={rows} sample={sample} /> : <div className="table-scroll" tabIndex={0} role="region" aria-label="Recent sales table">
             <table>
               <thead><tr>
                 <th scope="col">Buyer</th>
@@ -127,35 +125,13 @@ export default async function Ops() {
                 <th scope="col" className="sales-extra-column">Amount</th>
                 <th scope="col" className="sales-extra-column">Status</th>
               </tr></thead>
-              <tbody>{recent.length ? <SalesRows rows={recent.map((row) => {
-                const amount = row.amount_cents === null ? "Unknown" : money(row.amount_cents, row.currency);
-                const status = <span className={`badge ${row.status === "succeeded" ? "badge-success" : ""}`}>{row.status || "Unknown"}</span>;
-                return {
-                  id: row.id,
-                  buyer: (
-                    <>
-                      <span className="buyer-name">{row.full_name || "Unnamed buyer"}</span>
-                      <span className="buyer-email">{row.email || "No email recorded"}</span>
-                      <span className="sales-mobile-summary"><span>{amount}</span>{status}</span>
-                    </>
-                  ),
-                  cells: (
-                    <>
-                      <td className="sales-extra-column date-cell">{row.paid_at ? new Date(row.paid_at).toISOString().replace("T", " ").replace(".000Z", " UTC") : "—"}</td>
-                      <td className="sales-extra-column">{row.ticket_type || "Unknown"}</td>
-                      <td className="sales-extra-column amount-cell">{amount}</td>
-                      <td className="sales-extra-column">{status}</td>
-                    </>
-                  ),
-                  details: <PaymentDetails row={row} sample={sample} />,
-                };
-              })} /> : <tr><td colSpan={6} className="empty-cell">
+              <tbody><tr><td colSpan={6} className="empty-cell">
                 <div className="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h5" strokeLinecap="round" /></svg></div>
                 <strong>{failed ? "Sales could not be loaded" : "No sales recorded yet"}</strong>
                 <p>{failed ? "Refresh after checking your data connection." : "Payments will appear here after Zeffy sync is connected."}</p>
-              </td></tr>}</tbody>
+              </td></tr></tbody>
             </table>
-          </div>
+          </div>}
         </section>
 
         <footer className="dashboard-footer"><span>UofT AI · ConferenceX operations</span><span>Tickets, emails and check-in are managed in Zeffy.</span></footer>
