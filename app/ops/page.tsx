@@ -5,6 +5,8 @@ import { getAttendees } from "@/lib/attendees";
 import type { Attendee } from "@/lib/attendee-types";
 import { logout } from "@/app/ops/actions";
 import { MockCharts } from "@/app/ops/mock-charts";
+import { PaymentDetails } from "@/app/ops/payment-details";
+import { SalesRows } from "@/app/ops/sales-rows";
 import { sampleAttendees } from "@/lib/sample-data";
 
 export const dynamic = "force-dynamic";
@@ -117,14 +119,20 @@ export default async function Ops() {
           </div>
           <div className="table-scroll" tabIndex={0} role="region" aria-label="Recent sales table">
             <table>
-              <thead><tr><th scope="col">Paid at (UTC)</th><th scope="col">Buyer</th><th scope="col">Ticket type</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead>
-              <tbody>{recent.length ? recent.map((row) => <tr key={row.id}>
-                <td className="date-cell">{row.paid_at ? new Date(row.paid_at).toISOString().replace("T", " ").replace(".000Z", " UTC") : "—"}</td>
-                <td><span className="buyer-name">{row.full_name || "Unnamed buyer"}</span><span className="buyer-email">{row.email || "No email recorded"}</span></td>
-                <td>{row.ticket_type || "Unknown"}</td>
-                <td className="amount-cell">{row.amount_cents === null ? "Unknown" : money(row.amount_cents, row.currency)}</td>
-                <td><span className={`badge ${row.status === "succeeded" ? "badge-success" : ""}`}>{row.status || "Unknown"}</span></td>
-              </tr>) : <tr><td colSpan={5} className="empty-cell">
+              <thead><tr><th scope="col">Details</th><th scope="col">Paid at (UTC)</th><th scope="col">Buyer</th><th scope="col">Ticket type</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead>
+              <tbody>{recent.length ? <SalesRows rows={recent.map((row) => ({
+                id: row.id,
+                cells: (
+                  <>
+                    <td className="date-cell">{row.paid_at ? new Date(row.paid_at).toISOString().replace("T", " ").replace(".000Z", " UTC") : "—"}</td>
+                    <td><span className="buyer-name">{row.full_name || "Unnamed buyer"}</span><span className="buyer-email">{row.email || "No email recorded"}</span></td>
+                    <td>{row.ticket_type || "Unknown"}</td>
+                    <td className="amount-cell">{row.amount_cents === null ? "Unknown" : money(row.amount_cents, row.currency)}</td>
+                    <td><span className={`badge ${row.status === "succeeded" ? "badge-success" : ""}`}>{row.status || "Unknown"}</span></td>
+                  </>
+                ),
+                details: <PaymentDetails row={row} sample={sample} />,
+              }))} /> : <tr><td colSpan={6} className="empty-cell">
                 <div className="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h5" strokeLinecap="round" /></svg></div>
                 <strong>{failed ? "Sales could not be loaded" : "No sales recorded yet"}</strong>
                 <p>{failed ? "Refresh after checking your data connection." : "Payments will appear here after Zeffy sync is connected."}</p>
