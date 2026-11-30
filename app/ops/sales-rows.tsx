@@ -2,7 +2,7 @@
 
 import { Fragment, useState, type ReactNode } from "react";
 
-type SalesRow = { id: string; cells: ReactNode; details: ReactNode };
+type SalesRow = { id: string; buyer: ReactNode; cells: ReactNode; details: ReactNode };
 
 export function SalesRows({ rows }: { rows: SalesRow[] }) {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
@@ -16,17 +16,18 @@ export function SalesRows({ rows }: { rows: SalesRow[] }) {
     });
   }
 
-  return rows.map(({ id, cells, details }) => {
+  return rows.map(({ id, buyer, cells, details }) => {
     const expanded = expandedIds.has(id);
     const detailsId = `payment-details-${id}`;
 
     return (
       <Fragment key={id}>
         <tr>
+          <td>{buyer}</td>
           <td>
             <button
               type="button"
-              className="button button-quiet"
+              className="button button-quiet sales-details-toggle"
               aria-expanded={expanded}
               aria-controls={detailsId}
               onClick={() => toggleDetails(id)}
@@ -37,7 +38,7 @@ export function SalesRows({ rows }: { rows: SalesRow[] }) {
           {cells}
         </tr>
         <tr id={detailsId} hidden={!expanded}>
-          <td colSpan={6}>{expanded && details}</td>
+          <td className="payment-details-cell" colSpan={6}>{expanded && details}</td>
         </tr>
       </Fragment>
     );
