@@ -23,8 +23,9 @@ function formatPaidAt(value: string | null) {
 function SaleBrowser({ rows }: { rows: Attendee[] }) {
   // state
   const [query, setQuery] = useState("");
-  const [ticketType, setTicketType] = useState("All");
-  const [status, setStatus] = useState("All");
+  // null means no filter; every actual label (including "All") stays selectable.
+  const [ticketType, setTicketType] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>("date");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(1);
@@ -54,8 +55,8 @@ function SaleBrowser({ rows }: { rows: Attendee[] }) {
         (r.full_name ?? "").toLowerCase().includes(q) ||
         (r.email ?? "").toLowerCase().includes(q);
       const matchesTicketType =
-        ticketType === "All" || r.ticket_type === ticketType;
-      const matchesStatus = status === "All" || r.status === status;
+        ticketType === null || r.ticket_type === ticketType;
+      const matchesStatus = status === null || r.status === status;
       return matchesQuery && matchesTicketType && matchesStatus;
     });
 
@@ -108,13 +109,13 @@ function SaleBrowser({ rows }: { rows: Attendee[] }) {
 
   function clearFilters() {
     setQuery("");
-    setTicketType("All");
-    setStatus("All");
+    setTicketType(null);
+    setStatus(null);
     setPage(1);
   }
 
   const hasFilters =
-    query.trim() !== "" || ticketType !== "All" || status !== "All";
+    query.trim() !== "" || ticketType !== null || status !== null;
 
   const end = Math.min(start + PAGE_SIZE, result.length);
 
@@ -136,15 +137,15 @@ function SaleBrowser({ rows }: { rows: Attendee[] }) {
         <label className="control">
           <span>Ticket type</span>
           <select
-            value={ticketType}
+            value={ticketType === null ? "" : `value:${ticketType}`}
             onChange={(e) => {
-              setTicketType(e.target.value);
+              setTicketType(e.target.value === "" ? null : e.target.value.slice("value:".length));
               setPage(1);
             }}
           >
-            <option value="All">All</option>
+            <option value="">All ticket types</option>
             {ticket_types.map((type) => (
-              <option key={type} value={type}>
+              <option key={type} value={`value:${type}`}>
                 {type}
               </option>
             ))}
@@ -153,15 +154,15 @@ function SaleBrowser({ rows }: { rows: Attendee[] }) {
         <label className="control">
           <span>Payment status</span>
           <select
-            value={status}
+            value={status === null ? "" : `value:${status}`}
             onChange={(e) => {
-              setStatus(e.target.value);
+              setStatus(e.target.value === "" ? null : e.target.value.slice("value:".length));
               setPage(1);
             }}
           >
-            <option value="All">All</option>
+            <option value="">All statuses</option>
             {payment_statuses.map((s) => (
-              <option key={s} value={s}>
+              <option key={s} value={`value:${s}`}>
                 {s}
               </option>
             ))}
