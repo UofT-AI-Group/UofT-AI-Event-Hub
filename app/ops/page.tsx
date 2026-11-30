@@ -115,10 +115,17 @@ export default async function Ops() {
             <div><h2 id="recent">Recent sales</h2><p>{sample ? "Search, filter and sort fictional sample payment rows" : "Search, filter and sort synced payment rows"}</p></div>
             <span className={`badge ${sample ? "badge-preview" : ""}`}>{sample ? `Sample data · ${rows.length} rows` : available ? `${rows.length} rows` : "Awaiting data"}</span>
           </div>
-          {rows.length ? <SaleBrowser rows={rows} /> : <div className="table-scroll" tabIndex={0} role="region" aria-label="Recent sales table">
+          {rows.length ? <SaleBrowser rows={rows} sample={sample} /> : <div className="table-scroll" tabIndex={0} role="region" aria-label="Recent sales table">
             <table>
-              <thead><tr><th scope="col">Paid at (UTC)</th><th scope="col">Buyer</th><th scope="col">Ticket type</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead>
-              <tbody><tr><td colSpan={5} className="empty-cell">
+              <thead><tr>
+                <th scope="col">Buyer</th>
+                <th scope="col">Details</th>
+                <th scope="col" className="sales-extra-column">Paid at (UTC)</th>
+                <th scope="col" className="sales-extra-column">Ticket type</th>
+                <th scope="col" className="sales-extra-column">Amount</th>
+                <th scope="col" className="sales-extra-column">Status</th>
+              </tr></thead>
+              <tbody><tr><td colSpan={6} className="empty-cell">
                 <div className="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h5" strokeLinecap="round" /></svg></div>
                 <strong>{failed ? "Sales could not be loaded" : "No sales recorded yet"}</strong>
                 <p>{failed ? "Refresh after checking your data connection." : "Payments will appear here after Zeffy sync is connected."}</p>

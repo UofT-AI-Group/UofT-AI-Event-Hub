@@ -1,6 +1,8 @@
 "use client";
 import { useState, useMemo } from "react";
 import type { Attendee } from "@/lib/attendee-types";
+import { PaymentDetails } from "@/app/ops/payment-details";
+import { SalesRows } from "@/app/ops/sales-rows";
 
 type SortKey = "date" | "amount";
 type SortDir = "asc" | "desc";
@@ -20,7 +22,7 @@ function formatPaidAt(value: string | null) {
     .replace(".000Z", " UTC");
 }
 
-function SaleBrowser({ rows }: { rows: Attendee[] }) {
+function SaleBrowser({ rows, sample }: { rows: Attendee[]; sample: boolean }) {
   // state
   const [query, setQuery] = useState("");
   // null means no filter; every actual label (including "All") stays selectable.
@@ -168,6 +170,23 @@ function SaleBrowser({ rows }: { rows: Attendee[] }) {
             ))}
           </select>
         </label>
+        <label className="control sales-mobile-sort">
+          <span>Sort by</span>
+          <select
+            value={`${sortKey}:${sortDir}`}
+            onChange={(e) => {
+              const [key, direction] = e.target.value.split(":") as [SortKey, SortDir];
+              setSortKey(key);
+              setSortDir(direction);
+              setPage(1);
+            }}
+          >
+            <option value="date:desc">Newest first</option>
+            <option value="date:asc">Oldest first</option>
+            <option value="amount:desc">Highest amount</option>
+            <option value="amount:asc">Lowest amount</option>
+          </select>
+        </label>
         {hasFilters && (
           <button
             type="button"
@@ -213,7 +232,9 @@ function SaleBrowser({ rows }: { rows: Attendee[] }) {
             <table>
               <thead>
                 <tr>
-                  <th scope="col" aria-sort={ariaSortFor("date")}>
+                  <th scope="col">Buyer</th>
+                  <th scope="col">Details</th>
+                  <th scope="col" className="sales-extra-column" aria-sort={ariaSortFor("date")}>
                     <button
                       type="button"
                       className={`sort-button ${sortKey === "date" ? "is-active" : ""}`}
@@ -225,9 +246,8 @@ function SaleBrowser({ rows }: { rows: Attendee[] }) {
                       </span>
                     </button>
                   </th>
-                  <th scope="col">Buyer</th>
-                  <th scope="col">Ticket type</th>
-                  <th scope="col" aria-sort={ariaSortFor("amount")}>
+                  <th scope="col" className="sales-extra-column">Ticket type</th>
+                  <th scope="col" className="sales-extra-column" aria-sort={ariaSortFor("amount")}>
                     <button
                       type="button"
                       className={`sort-button ${sortKey === "amount" ? "is-active" : ""}`}
@@ -239,46 +259,37 @@ function SaleBrowser({ rows }: { rows: Attendee[] }) {
                       </span>
                     </button>
                   </th>
-                  <th scope="col">Status</th>
+                  <th scope="col" className="sales-extra-column">Status</th>
                 </tr>
               </thead>
 
               <tbody>
-                {pageRows.map((r) => (
-                  <tr key={r.id}>
-                    <td className="date-cell">
-                      {r.paid_at ? (
-                        formatPaidAt(r.paid_at)
-                      ) : (
-                        <>
-                          {formatPaidAt(r.created_at)}
-                          <span className="date-note">
-                            Created time (no paid time)
-                          </span>
-                        </>
-                      )}
-                    </td>
-                    <td>
-                      <span className="buyer-name">
-                        {r.full_name || "Unnamed buyer"}
-                      </span>
-                      <span className="buyer-email">
-                        {r.email || "No email recorded"}
-                      </span>
-                    </td>
-                    <td>{r.ticket_type || "Unknown"}</td>
-                    <td className="amount-cell">
-                      {formatMoney(r.amount_cents, r.currency)}
-                    </td>
-                    <td>
-                      <span
-                        className={`badge ${r.status === "succeeded" ? "badge-success" : ""}`}
-                      >
-                        {r.status || "Unknown"}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                <SalesRows rows={pageRows.map((row) => {
+                  const amount = formatMoney(row.amount_cents, row.currency);
+                  const statusBadge = <span className={`badge ${row.status === "succeeded" ? "badge-success" : ""}`}>{row.status || "Unknown"}</span>;
+                  return {
+                    id: row.id,
+                    buyer: (
+                      <>
+                        <span className="buyer-name">{row.full_name || "Unnamed buyer"}</span>
+                        <span className="buyer-email">{row.email || "No email recorded"}</span>
+                        <span className="sales-mobile-summary"><span>{amount}</span>{statusBadge}</span>
+                      </>
+                    ),
+                    cells: (
+                      <>
+                        <td className="sales-extra-column date-cell">
+                          {formatPaidAt(row.paid_at ?? row.created_at)}
+                          {!row.paid_at && <span className="date-note">Created time (no paid time)</span>}
+                        </td>
+                        <td className="sales-extra-column">{row.ticket_type || "Unknown"}</td>
+                        <td className="sales-extra-column amount-cell">{amount}</td>
+                        <td className="sales-extra-column">{statusBadge}</td>
+                      </>
+                    ),
+                    details: <PaymentDetails row={row} sample={sample} />,
+                  };
+                })} />
               </tbody>
             </table>
           </div>

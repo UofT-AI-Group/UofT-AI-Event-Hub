@@ -94,7 +94,8 @@ svg { display: block; width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
 .type-counts li { display: flex; justify-content: space-between; gap: 1rem; padding: .8rem 1rem; background: var(--background); border-radius: .4rem; }
 .sales-panel { margin-top: 1.5rem; overflow: hidden; }
 .sales-panel > .panel-heading { padding: 1.4rem; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { overflow-x: auto; container-type: inline-size; }
+.table-scroll:focus-visible { outline-offset: -3px; }
 table { border-collapse: collapse; width: 100%; min-width: 40rem; }
 th, td { padding: .9rem 1.4rem; text-align: left; border-top: 1px solid #e8edf4; font-size: .875rem; }
 th { color: var(--muted); font-weight: 600; background: #f9fafd; white-space: nowrap; }
@@ -104,6 +105,20 @@ td { overflow-wrap: anywhere; }
 .buyer-name, .buyer-email { display: block; }
 .buyer-name { font-weight: 600; }
 .buyer-email { color: var(--muted); margin-top: .2rem; }
+.sales-details-toggle { white-space: nowrap; }
+.sales-mobile-summary { display: none; }
+.payment-details-cell { padding: 0; background: var(--background); }
+.payment-details {
+  /* Keep the panel within the visible width of the scrolling table. */
+  position: sticky;
+  inset-inline-start: 0;
+  width: 100cqi;
+  padding: 1rem 1.4rem;
+}
+.payment-details .section-heading { flex-wrap: wrap; }
+.payment-details dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem 1.25rem; }
+.payment-details dt { color: var(--muted); font-weight: 600; }
+.payment-details dd { overflow-wrap: anywhere; }
 .empty-cell { padding: 2rem 1rem 2.25rem; text-align: center; }
 .empty-cell strong { display: block; font-size: 1rem; font-weight: 600; }
 .empty-cell p { color: var(--muted); margin-top: .35rem; }
@@ -126,6 +141,7 @@ td { overflow-wrap: anywhere; }
 .table-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; padding: 0 1.4rem 1.25rem; }
 .control { display: flex; flex-direction: column; gap: .4rem; flex: 0 1 12rem; min-width: 10rem; font-size: .875rem; font-weight: 600; color: var(--text); }
 .control-search { flex: 1 1 16rem; }
+.sales-mobile-sort { display: none; }
 .control input, .control select { width: 100%; min-height: 2.75rem; border: 1px solid #c5cfdd; background: white; border-radius: .45rem; padding: .6rem .8rem; color: var(--text); font: inherit; font-size: .875rem; font-weight: 400; }
 .control input::placeholder { color: #8391a6; }
 .control select:focus-visible { outline: 3px solid #597eb3; outline-offset: 4px; }
@@ -162,8 +178,14 @@ td { overflow-wrap: anywhere; }
   .chart-panel { padding: 1.1rem; }
   .panel-heading { gap: .6rem; flex-wrap: wrap; }
   .control, .control-search { flex: 1 1 100%; }
+  .sales-mobile-sort { display: flex; }
   .table-footer { flex-direction: column; align-items: flex-start; }
   .chart-bars { gap: .5rem; }
+  .sales-panel table { min-width: 0; }
+  .sales-panel .sales-extra-column { display: none; }
+  .sales-panel :is(th, td:not(.payment-details-cell, .empty-cell)) { padding: .75rem; }
+  .sales-details-toggle { min-width: 8.125rem; padding-inline: .5rem; }
+  .sales-mobile-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin-top: .4rem; }
   .dashboard-footer { flex-direction: column; gap: .4rem; }
   .login-card { padding: 1.5rem; }
 }
