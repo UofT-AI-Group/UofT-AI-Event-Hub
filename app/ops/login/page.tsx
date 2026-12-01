@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { isOpsAuthenticated } from "@/lib/ops-auth";
 import { login } from "@/app/ops/actions";
+import { PasswordField } from "@/app/ops/login/password-field";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         {error === "password" && <p className="login-error" role="alert">Incorrect password. Please try again.</p>}
         <form className="login-form" action={login}>
           <label htmlFor="password">Shared ops password</label>
-          <input id="password" name="password" type="password" autoComplete="current-password" required maxLength={1024} />
+          <PasswordField />
           <button className="button button-primary" type="submit" disabled={!configured}>Sign in</button>
         </form>
         <p className="login-footer">Internal access for the ConferenceX team. Registration and tickets are managed in Zeffy.</p>
