@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { isOpsAuthenticated } from "@/lib/ops-auth";
-import { login } from "@/app/ops/actions";
-import { PasswordField } from "@/app/ops/login/password-field";
+import { LoginSubmit } from "@/app/ops/login/login-submit";
 
 export const dynamic = "force-dynamic";
 
@@ -19,12 +18,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <h1>Conf X Ops</h1>
         <p className="page-description">Sign in to your team&apos;s workspace.</p>
         {!configured && <div className="notice notice-info"><p>Set OPS_PASSWORD in .env.local and restart the app to enable login. Supabase can be connected later.</p></div>}
-        {error === "password" && <p className="login-error" role="alert">Incorrect password. Please try again.</p>}
-        <form className="login-form" action={login}>
-          <label htmlFor="password">Shared ops password</label>
-          <PasswordField />
-          <button className="button button-primary" type="submit" disabled={!configured}>Sign in</button>
-        </form>
+        <LoginSubmit initialError={error} configured={configured} />
         <p className="login-footer">Internal access for the ConferenceX team. Registration and tickets are managed in Zeffy.</p>
       </div>
     </main>
