@@ -33,19 +33,15 @@ export function LoginSubmit({ initialError, configured }: LoginSubmitProps) {
                         required
                         maxLength={1024}
                     />
-                    <div className="showPassword">
-                        <input
-                            id="showPassword"
-                            type="checkbox"
-                            className="button button-quiet password-toggle"
-                            checked={showPassword}
-                            aria-controls="password"
-                            onChange={(event) => setShowPassword(event.target.checked)}
-                        />
-                        <label htmlFor="showPassword">
-                            {showPassword ? "Hide Password" : "Show Password"}
-                        </label>
-                    </div>
+                    <button
+                        type="button"
+                        className="button button-quiet password-toggle"
+                        aria-pressed={showPassword}
+                        aria-controls="password"
+                        onClick={() => setShowPassword((shown) => !shown)}
+                    >
+                        {showPassword ? "Hide Password" : "Show Password"}
+                    </button>
                 </div>
                 <button
                     className="button button-primary"

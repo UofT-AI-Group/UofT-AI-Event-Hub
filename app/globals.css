@@ -768,19 +768,6 @@ td {
   margin: 0;
 }
 
-.login-form .password-field .showPassword {
-  display: flex;
-  margin: 0;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.login-form .password-field .showPassword input {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
 .login-form .button {
   width: 100%;
 }
