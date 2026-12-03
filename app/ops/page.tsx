@@ -5,7 +5,7 @@ import { getAttendees } from "@/lib/attendees";
 import type { Attendee } from "@/lib/attendee-types";
 import { logout } from "@/app/ops/actions";
 import { MockCharts } from "@/app/ops/mock-charts";
-import { sampleAttendees } from "@/lib/sample-data";
+import { sampleAttendees, sampleDailySales, sampleTicketMix } from "@/lib/sample-data";
 
 import SalesPanel from "./components/SalesPanel";
 import MetricCard from "./components/MetricCard";
@@ -71,7 +71,7 @@ export default async function Ops() {
             <span id="export-note">CSV download still needs to be connected.</span>
           </div>
         </div>
-        
+
         {sample && <StatusNotice type='info' title='Sample data preview — all data shown is fictional' description='Totals, charts, buyer details and sales are sample data for the UI. Ticket types, prices and dates are illustrative and unconfirmed. Live syncing is not connected yet.' />}
         {failed && <StatusNotice type='error' title='Sales data is unavailable' description='Unable to load attendees. Check the Supabase connection and migration, then refresh. The charts below are mock previews.' />}
 
@@ -88,7 +88,7 @@ export default async function Ops() {
           <p className="data-note">{sample && "Sample totals only. "}Each row represents a payment, so multi-ticket orders are counted once. Partial refunds are not deducted from gross revenue.</p>
         </section>
 
-        <MockCharts />
+        <MockCharts DailySales={sampleDailySales} TicketMix={sampleTicketMix} />
 
         <section className="panel ticket-summary" aria-labelledby="ticket-types">
           <div className="panel-heading">
