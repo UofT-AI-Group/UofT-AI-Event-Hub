@@ -5,8 +5,11 @@ import { getAttendees } from "@/lib/attendees";
 import type { Attendee } from "@/lib/attendee-types";
 import { logout } from "@/app/ops/actions";
 import { MockCharts } from "@/app/ops/mock-charts";
-import { sampleAttendees } from "@/lib/sample-data";
-import SaleBrowser from "@/app/ops/sale-browser";
+import { sampleAttendees, sampleDailySales, sampleTicketMix } from "@/lib/sample-data";
+
+import SalesPanel from "./components/SalesPanel";
+import MetricCard from "./components/MetricCard";
+import StatusNotice from "./components/StatusNotice";
 
 export const dynamic = "force-dynamic";
 
@@ -69,11 +72,8 @@ export default async function Ops() {
           </div>
         </div>
 
-        {sample && <div className="notice notice-info">
-          <span className="notice-icon" aria-hidden="true">i</span>
-          <div><strong>Sample data preview — all data shown is fictional</strong><p>Totals, charts, buyer details and sales are sample data for the UI. Ticket types, prices and dates are illustrative and unconfirmed. Live syncing is not connected yet.</p></div>
-        </div>}
-        {failed && <div className="notice notice-error" role="alert"><div><strong>Sales data is unavailable</strong><p>Unable to load attendees. Check the Supabase connection and migration, then refresh. The charts below are mock previews.</p></div></div>}
+        {sample && <StatusNotice type='info' title='Sample data preview — all data shown is fictional' description='Totals, charts, buyer details and sales are sample data for the UI. Ticket types, prices and dates are illustrative and unconfirmed. Live syncing is not connected yet.' />}
+        {failed && <StatusNotice type='error' title='Sales data is unavailable' description='Unable to load attendees. Check the Supabase connection and migration, then refresh. The charts below are mock previews.' />}
 
         <section className="overview-section" aria-labelledby="overview-heading">
           <div className="section-heading">
@@ -81,26 +81,14 @@ export default async function Ops() {
             <span className={`badge ${sample ? "badge-preview" : ""}`}>{sample ? "Sample data" : available ? "Synced data" : "Awaiting data"}</span>
           </div>
           <dl className="metrics-grid">
-            <div className="panel metric-card">
-              <dt>Succeeded payments</dt>
-              <dd>{available ? succeeded.length.toLocaleString("en-CA") : "—"}</dd>
-              <p>Completed ticket payment rows</p>
-            </div>
-            <div className="panel metric-card">
-              <dt>Total revenue</dt>
-              <dd className="revenue-value">{!available ? "—" : revenue.size ? [...revenue].map(([currency, cents]) => <span key={currency}>{money(cents, currency)}</span>) : "No revenue recorded"}</dd>
-              <p>Gross revenue from succeeded payments</p>
-            </div>
-            <div className="panel metric-card">
-              <dt>{sample ? "Sample payment rows" : "Synced payment rows"}</dt>
-              <dd>{available ? rows.length.toLocaleString("en-CA") : "—"}</dd>
-              <p>All statuses, including refunded payments</p>
-            </div>
+            <MetricCard title="Succeeded payments" value={available ? succeeded.length.toLocaleString("en-CA") : "—"} description="Completed ticket payment rows" />
+            <MetricCard title="Total revenue" value={!available ? "—" : revenue.size ? [...revenue].map(([currency, cents]) => <span key={currency}>{money(cents, currency)}</span>) : "No revenue recorded"} description="Gross revenue from succeeded payments" valueClassName="revenue-value" />
+            <MetricCard title={sample ? "Sample payment rows" : "Synced payment rows"} value={available ? rows.length.toLocaleString("en-CA") : "—"} description="All statuses, including refunded payments" />
           </dl>
           <p className="data-note">{sample && "Sample totals only. "}Each row represents a payment, so multi-ticket orders are counted once. Partial refunds are not deducted from gross revenue.</p>
         </section>
 
-        <MockCharts />
+        <MockCharts DailySales={sampleDailySales} TicketMix={sampleTicketMix} />
 
         <section className="panel ticket-summary" aria-labelledby="ticket-types">
           <div className="panel-heading">
@@ -110,29 +98,7 @@ export default async function Ops() {
           {failed ? <p className="empty-summary">Ticket counts are temporarily unavailable.</p> : ticketTypes.size ? <ul className="type-counts">{[...ticketTypes].sort(([a], [b]) => a.localeCompare(b)).map(([type, count]) => <li key={type}><span>{type}</span><strong>{count.toLocaleString("en-CA")}</strong></li>)}</ul> : <p className="empty-summary">No succeeded payments yet. Ticket types will appear after the first sync.</p>}
         </section>
 
-        <section className="panel sales-panel" aria-labelledby="recent">
-          <div className="panel-heading">
-            <div><h2 id="recent">Recent sales</h2><p>{sample ? "Search, filter and sort fictional sample payment rows" : "Search, filter and sort synced payment rows"}</p></div>
-            <span className={`badge ${sample ? "badge-preview" : ""}`}>{sample ? `Sample data · ${rows.length} rows` : available ? `${rows.length} rows` : "Awaiting data"}</span>
-          </div>
-          {rows.length ? <SaleBrowser rows={rows} sample={sample} /> : <div className="table-scroll" tabIndex={0} role="region" aria-label="Recent sales table">
-            <table>
-              <thead><tr>
-                <th scope="col">Buyer</th>
-                <th scope="col">Details</th>
-                <th scope="col" className="sales-extra-column">Paid at (UTC)</th>
-                <th scope="col" className="sales-extra-column">Ticket type</th>
-                <th scope="col" className="sales-extra-column">Amount</th>
-                <th scope="col" className="sales-extra-column">Status</th>
-              </tr></thead>
-              <tbody><tr><td colSpan={6} className="empty-cell">
-                <div className="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h5" strokeLinecap="round" /></svg></div>
-                <strong>{failed ? "Sales could not be loaded" : "No sales recorded yet"}</strong>
-                <p>{failed ? "Refresh after checking your data connection." : "Payments will appear here after Zeffy sync is connected."}</p>
-              </td></tr></tbody>
-            </table>
-          </div>}
-        </section>
+        <SalesPanel rows={rows} sample={sample} available={available} failed={failed} />
 
         <footer className="dashboard-footer"><span>UofT AI · ConferenceX operations</span><span>Tickets, emails and check-in are managed in Zeffy.</span></footer>
       </main>
