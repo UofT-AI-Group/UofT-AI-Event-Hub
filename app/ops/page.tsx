@@ -10,8 +10,17 @@ import { sampleAttendees, sampleDailySales, sampleTicketMix } from "@/lib/sample
 import SalesPanel from "./components/SalesPanel";
 import MetricCard from "./components/MetricCard";
 import StatusNotice from "./components/StatusNotice";
+import Brand from "./components/Brand";
+import ThemeToggle from "./components/ThemeToggle";
 
 export const dynamic = "force-dynamic";
+
+// Keep the preview data unchanged while using the v2 site's brand palette.
+const chartColors = ["var(--chart-primary)", "var(--chart-secondary)", "var(--chart-tertiary)"];
+const ticketMix = sampleTicketMix.map((ticket, index) => ({
+  ...ticket,
+  color: chartColors[index % chartColors.length],
+}));
 
 function money(cents: number, currency: string | null) {
   return `${(cents / 100).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency || "(currency unknown)"}`;
@@ -43,12 +52,12 @@ export default async function Ops() {
       <a className="skip-link" href="#main-content">Skip to overview</a>
       <header className="topbar">
         <div className="topbar-inner">
-          <div className="brand">
-            <span className="brand-mark" aria-hidden="true">AI</span>
-            <div><strong>UofT AI</strong><span className="brand-caption">ConferenceX</span></div>
-          </div>
+          <Brand />
           <nav className="topbar-actions" aria-label="Ops actions">
+            <a className="topbar-link" href="#overview-heading">Overview</a>
+            <a className="topbar-link" href="#recent">Sales</a>
             <span className="workspace-label">{sample ? "Sample workspace" : "Internal workspace"}</span>
+            <ThemeToggle />
             <form action={logout}><button className="button button-quiet" type="submit">Sign out</button></form>
           </nav>
         </div>
@@ -57,9 +66,9 @@ export default async function Ops() {
       <main className="dashboard" id="main-content">
         <div className="page-heading">
           <div>
-            <p className="eyebrow">ConferenceX / Operations</p>
-            <h1>Conf X Ops</h1>
-            <p className="page-description">Your team&apos;s registration and sales overview.</p>
+            <p className="eyebrow">ConferenceX / Internal operations</p>
+            <h1>ConferenceX operations<span className="heading-period">.</span></h1>
+            <p className="page-description">A shared view of registrations, payments and the people behind them.</p>
           </div>
           <div className="export-control">
             {/* TODO: enable the existing export route after testing real synced data. */}
@@ -88,7 +97,7 @@ export default async function Ops() {
           <p className="data-note">{sample && "Sample totals only. "}Each row represents a payment, so multi-ticket orders are counted once. Partial refunds are not deducted from gross revenue.</p>
         </section>
 
-        <MockCharts DailySales={sampleDailySales} TicketMix={sampleTicketMix} />
+        <MockCharts DailySales={sampleDailySales} TicketMix={ticketMix} />
 
         <section className="panel ticket-summary" aria-labelledby="ticket-types">
           <div className="panel-heading">
