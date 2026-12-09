@@ -105,6 +105,26 @@ test("CSV exports one record per attendee in input order", () => {
   assert.deepEqual(records.map((record) => record.split(",", 1)[0]), ['"row-2"', '"row-1"']);
 });
 
+test("CSV preserves blank fields, zero amounts, and exact cents across currencies", () => {
+  const incompleteAttendee = { ...csvAttendee, full_name: null, amount_cents: null };
+  delete incompleteAttendee.email;
+  const freeAttendee = { ...csvAttendee, id: "row-2", zeffy_payment_id: "payment-2", amount_cents: 0 };
+  const paidAttendee = {
+    ...csvAttendee, id: "row-3", zeffy_payment_id: "payment-3", amount_cents: 12345, currency: "USD",
+  };
+
+  assert.equal(attendeesCsv([incompleteAttendee, freeAttendee, paidAttendee]), [
+    csvHeader,
+    '"row-1","payment-1","event-1","","","General","","CAD","succeeded",' +
+      '"2026-01-01T00:00:00Z","2026-01-01T00:00:01Z","2026-01-01T00:00:01Z"',
+    '"row-2","payment-2","event-1","jane@example.com","Jane Doe","General","0","CAD","succeeded",' +
+      '"2026-01-01T00:00:00Z","2026-01-01T00:00:01Z","2026-01-01T00:00:01Z"',
+    '"row-3","payment-3","event-1","jane@example.com","Jane Doe","General","12345","USD","succeeded",' +
+      '"2026-01-01T00:00:00Z","2026-01-01T00:00:01Z","2026-01-01T00:00:01Z"',
+    "",
+  ].join("\r\n"));
+});
+
 test("CSV quotes commas/newlines/quotes and neutralizes spreadsheet formulas", () => {
   const row = { ...mapPayment(payment, null), id: "row-1", created_at: "2026-01-01T00:00:00Z",
     full_name: 'Doe, "Jane"\nGuest', email: '=HYPERLINK("https://example.com")', ticket_type: "\tformula" };
