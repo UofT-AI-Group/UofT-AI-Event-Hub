@@ -21,6 +21,11 @@ const hooks = registerHooks({
 });
 const { GET } = await import(routeUrl).finally(() => hooks.deregister());
 
+const csvHeader = [
+  "id", "zeffy_payment_id", "zeffy_event_id", "email", "full_name", "ticket_type",
+  "amount_cents", "currency", "status", "paid_at", "created_at", "updated_at",
+].join(",");
+
 beforeEach(() => {
   hasSupabaseConfig.mock.resetCalls();
   getAttendees.mock.resetCalls();
@@ -49,4 +54,31 @@ test("CSV export reports missing database configuration without reading attendee
   assert.equal(await response.text(), "Supabase is not configured");
   assert.equal(response.headers.get("Content-Disposition"), null);
   assert.equal(getAttendees.mock.callCount(), 0);
+});
+
+test("CSV export returns the mocked attendee data as a private download", async () => {
+  const attendee = {
+    id: "export-row-1", zeffy_payment_id: "payment-1", zeffy_event_id: "event-1",
+    email: "elodie@example.com", full_name: "Élodie Chen", ticket_type: "Workshop",
+    amount_cents: 12345, currency: "USD", status: "succeeded",
+    paid_at: "2026-01-01T00:00:00Z", created_at: "2026-01-01T00:00:01Z", updated_at: "2026-01-01T00:00:01Z",
+  };
+  isOpsAuthenticated.mock.mockImplementation(async () => true);
+  hasSupabaseConfig.mock.mockImplementation(() => true);
+  getAttendees.mock.mockImplementation(async () => [attendee]);
+
+  const response = await GET();
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Content-Type"), "text/csv; charset=utf-8");
+  assert.equal(response.headers.get("Content-Disposition"), 'attachment; filename="conferencex-attendees.csv"');
+  assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+  assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(await response.text(), [
+    csvHeader,
+    '"export-row-1","payment-1","event-1","elodie@example.com","Élodie Chen","Workshop","12345","USD","succeeded",' +
+      '"2026-01-01T00:00:00Z","2026-01-01T00:00:01Z","2026-01-01T00:00:01Z"',
+    "",
+  ].join("\r\n"));
+  assert.equal(getAttendees.mock.callCount(), 1);
 });
