@@ -80,6 +80,31 @@ test("mapping does not fabricate missing or invalid amounts, dates or buyer fiel
   assert.throws(() => mapPayment({}, null));
 });
 
+const csvHeader = [
+  "id", "zeffy_payment_id", "zeffy_event_id", "email", "full_name", "ticket_type",
+  "amount_cents", "currency", "status", "paid_at", "created_at", "updated_at",
+].join(",");
+
+const csvAttendee = {
+  id: "row-1", zeffy_payment_id: "payment-1", zeffy_event_id: "event-1",
+  email: "jane@example.com", full_name: "Jane Doe", ticket_type: "General",
+  amount_cents: 5000, currency: "CAD", status: "succeeded",
+  paid_at: "2026-01-01T00:00:00Z", created_at: "2026-01-01T00:00:01Z", updated_at: "2026-01-01T00:00:01Z",
+};
+
+test("CSV exports the exact headers in order for an empty dataset", () => {
+  assert.equal(attendeesCsv([]), `${csvHeader}\r\n`);
+});
+
+test("CSV exports one record per attendee in input order", () => {
+  const secondAttendee = { ...csvAttendee, id: "row-2", zeffy_payment_id: "payment-2" };
+  const [header, ...records] = attendeesCsv([secondAttendee, csvAttendee]).split("\r\n");
+
+  assert.equal(header, csvHeader);
+  assert.equal(records.pop(), "");
+  assert.deepEqual(records.map((record) => record.split(",", 1)[0]), ['"row-2"', '"row-1"']);
+});
+
 test("CSV quotes commas/newlines/quotes and neutralizes spreadsheet formulas", () => {
   const row = { ...mapPayment(payment, null), id: "row-1", created_at: "2026-01-01T00:00:00Z",
     full_name: 'Doe, "Jane"\nGuest', email: '=HYPERLINK("https://example.com")', ticket_type: "\tformula" };
@@ -89,5 +114,4 @@ test("CSV quotes commas/newlines/quotes and neutralizes spreadsheet formulas", (
   assert.ok(csv.includes('"\'\tformula"'));
   assert.ok(csv.includes('"5000"'));
   assert.ok(csv.endsWith("\r\n"));
-  assert.equal(attendeesCsv([]).split("\r\n").length, 2);
 });
