@@ -144,8 +144,21 @@ test("CSV escapes commas and quotes and preserves Unicode and embedded line brea
 });
 
 test("CSV neutralizes spreadsheet formulas", () => {
-  const row = { ...csvAttendee, email: '=HYPERLINK("https://example.com")', ticket_type: "\tformula" };
-  const csv = attendeesCsv([row]);
-  assert.ok(csv.includes('"\'=HYPERLINK(""https://example.com"")"'));
-  assert.ok(csv.includes('"\'\tformula"'));
+  const cases = [
+    ['="Guest"', "'=\"\"Guest\"\""],
+    ["+1+1", "'+1+1"],
+    ["-1+1", "'-1+1"],
+    ["@SUM(1)", "'@SUM(1)"],
+    ["  =1+1", "'  =1+1"],
+    [" \t@SUM(1)", "' \t@SUM(1)"],
+    ["\tGeneral", "'\tGeneral"],
+    ["\nGeneral", "'\nGeneral"],
+    ["\rGeneral", "'\rGeneral"],
+    ["\r\nGeneral", "'\r\nGeneral"],
+  ];
+
+  for (const [ticketType, expectedCell] of cases) {
+    const csv = attendeesCsv([{ ...csvAttendee, ticket_type: ticketType }]);
+    assert.ok(csv.includes(`,"${expectedCell}",`), `Expected ${JSON.stringify(ticketType)} to export as text`);
+  }
 });
