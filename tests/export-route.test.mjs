@@ -82,3 +82,30 @@ test("CSV export returns the mocked attendee data as a private download", async 
   ].join("\r\n"));
   assert.equal(getAttendees.mock.callCount(), 1);
 });
+
+test("CSV export returns just the header when the data source is empty", async () => {
+  isOpsAuthenticated.mock.mockImplementation(async () => true);
+  hasSupabaseConfig.mock.mockImplementation(() => true);
+  getAttendees.mock.mockImplementation(async () => []);
+
+  const response = await GET();
+
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), `${csvHeader}\r\n`);
+  assert.equal(getAttendees.mock.callCount(), 1);
+});
+
+test("CSV export returns a controlled error when reading attendees fails", async () => {
+  isOpsAuthenticated.mock.mockImplementation(async () => true);
+  hasSupabaseConfig.mock.mockImplementation(() => true);
+  getAttendees.mock.mockImplementation(async () => {
+    throw new Error("Fictional database failure");
+  });
+
+  const response = await GET();
+
+  assert.equal(response.status, 503);
+  assert.equal(await response.text(), "Unable to export attendees");
+  assert.equal(response.headers.get("Content-Disposition"), null);
+  assert.equal(getAttendees.mock.callCount(), 1);
+});
