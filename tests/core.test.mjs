@@ -125,13 +125,27 @@ test("CSV preserves blank fields, zero amounts, and exact cents across currencie
   ].join("\r\n"));
 });
 
-test("CSV quotes commas/newlines/quotes and neutralizes spreadsheet formulas", () => {
-  const row = { ...mapPayment(payment, null), id: "row-1", created_at: "2026-01-01T00:00:00Z",
-    full_name: 'Doe, "Jane"\nGuest', email: '=HYPERLINK("https://example.com")', ticket_type: "\tformula" };
+test("CSV escapes commas and quotes and preserves Unicode and embedded line breaks", () => {
+  const multilineAttendee = {
+    ...csvAttendee,
+    full_name: 'García, "Zoë" — 李',
+    ticket_type: "Atelier\nMatin\r\nAprès-midi",
+  };
+  const nextAttendee = { ...csvAttendee, id: "row-2", zeffy_payment_id: "payment-2" };
+
+  assert.equal(attendeesCsv([multilineAttendee, nextAttendee]), [
+    csvHeader,
+    '"row-1","payment-1","event-1","jane@example.com","García, ""Zoë"" — 李","Atelier\nMatin\r\nAprès-midi",' +
+      '"5000","CAD","succeeded","2026-01-01T00:00:00Z","2026-01-01T00:00:01Z","2026-01-01T00:00:01Z"',
+    '"row-2","payment-2","event-1","jane@example.com","Jane Doe","General","5000","CAD","succeeded",' +
+      '"2026-01-01T00:00:00Z","2026-01-01T00:00:01Z","2026-01-01T00:00:01Z"',
+    "",
+  ].join("\r\n"));
+});
+
+test("CSV neutralizes spreadsheet formulas", () => {
+  const row = { ...csvAttendee, email: '=HYPERLINK("https://example.com")', ticket_type: "\tformula" };
   const csv = attendeesCsv([row]);
-  assert.ok(csv.includes('"Doe, ""Jane""\nGuest"'));
   assert.ok(csv.includes('"\'=HYPERLINK(""https://example.com"")"'));
   assert.ok(csv.includes('"\'\tformula"'));
-  assert.ok(csv.includes('"5000"'));
-  assert.ok(csv.endsWith("\r\n"));
 });
