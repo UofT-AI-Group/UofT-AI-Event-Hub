@@ -110,7 +110,6 @@ svg { display: block; width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 2.75rem; padding: .65rem 1rem; border: 1px solid var(--edge); border-radius: 0; background: transparent; color: var(--text); font-size: .875rem; font-weight: 400; text-decoration: none; transition: background-color 150ms, border-color 150ms, color 150ms; }
 .button-quiet:hover { background: var(--raised); border-color: var(--control-hover-edge); }
 .button-export:disabled { color: var(--muted); background: var(--surface); border-color: var(--edge); }
-.button-tag { padding: .15rem .35rem; border: 1px solid var(--edge); color: var(--prose); font-size: .75rem; }
 .button-primary { background: var(--text); color: var(--background); border-color: var(--text); }
 .button-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 .button-primary:disabled { background: var(--disabled-background); border-color: var(--disabled-background); color: var(--disabled-text); }
@@ -126,6 +125,12 @@ svg { display: block; width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
 .page-description { max-width: 38rem; margin-top: 1.125rem; color: var(--prose); font: 1.0625rem/1.65 var(--font-sans); }
 .export-control { display: flex; flex-direction: column; align-items: flex-end; gap: .65rem; padding-bottom: .3rem; }
 .export-control > span { max-width: 15rem; color: var(--muted); font-size: .8125rem; text-align: right; }
+.button-export[aria-busy="true"] { cursor: progress; }
+.export-feedback { max-width: 18rem; text-align: right; font: .875rem/1.5 var(--font-sans); }
+.export-feedback:empty { display: none; }
+.export-error { color: var(--danger); }
+.export-error a { text-underline-offset: .2rem; }
+.export-success { color: var(--success); }
 .notice { display: flex; gap: .875rem; border: 1px solid var(--border); border-left: 2px solid var(--brand); padding: 1.125rem 1.25rem; background: color-mix(in srgb, var(--brand) 3%, transparent); }
 .notice strong { font-size: .875rem; font-weight: 600; }
 .notice p { margin-top: .4rem; color: var(--prose); font: .875rem/1.65 var(--font-sans); }
@@ -266,6 +271,7 @@ tbody tr:hover { background: var(--raised); }
   .page-heading { grid-template-columns: 1fr; gap: 1.75rem; }
   .export-control { align-items: flex-start; }
   .export-control > span { max-width: none; text-align: left; }
+  .export-feedback { text-align: left; }
   .metric-card { padding-inline: 1.25rem; }
   .metric-card .revenue-value { font-size: 1.875rem; line-height: 1.7; }
   .login-layout { grid-template-columns: 1fr; gap: 3rem; max-width: 40rem; padding-block: 3.5rem; }

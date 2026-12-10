@@ -17,7 +17,7 @@ npm run dev
 
 Open <http://localhost:3000/ops>, sign in and see the light-theme sample preview. While Supabase is unconfigured, totals, ticket counts and the latest 50 sales use fictional rows from `lib/sample-data.ts`; both charts use aggregates of the same sample rows. The page and sections are labeled sample data, and all ticket types, prices, dates and buyer details are illustrative. The dataset contains 128 succeeded payments (CAD 6,400 gross) and six other-status payments for UI examples. Configuring Supabase switches cards, summaries and sales to database rows; database errors never fall back to samples. The charts remain labeled sample previews until connected to live aggregates. A completely unset environment still builds and shows login setup instructions. Supabase is now provisioned for local ops use (see below); Zeffy and Vercel remain unconnected. Restart the dev server after changing env vars.
 
-The **Export CSV / Coming soon** button is intentionally disabled as a UI placeholder. The gated `/api/ops/export` endpoint already exists; connect the button after validating real synced data. Sample rows are never written to Supabase or included in exports; preview data is used only for the UI.
+**Export CSV** downloads all synced payment rows through the gated `/api/ops/export` endpoint, including every status and regardless of table filters. It is enabled when database configuration is present and dashboard data loads successfully, including an empty dataset (header-only CSV). The control shows pending/error feedback and a sign-in link if the session expires. It stays disabled in sample mode or when dashboard data cannot be loaded; sample rows are never written to Supabase or included in exports.
 
 ```text
 npm run lint
@@ -30,7 +30,7 @@ npm run build
 
 `.github/workflows/ci.yml` runs only when a pull request targeting `main` is opened, updated with new commits, or reopened. Four independent checks run on Node.js 24: **Lint**, **Typecheck**, **Unit tests**, and **Production build**. Each uses `npm ci` to install the locked dependencies. A failed check does not cancel the other checks; newer runs replace older runs for the same pull request.
 
-These checks require no repository secrets or Supabase/Zeffy credentials. They run the existing seven unit tests and build the app without a local environment file. They do not deploy the app or apply database migrations. Browser and live integration coverage are separate follow-up work. PR checks use the proposed merge with `main`; standalone branch pushes and pushes to `main` do not trigger this workflow.
+These checks require no repository secrets or Supabase/Zeffy credentials. They run the unit, export-route and download-helper tests and build the app without a local environment file. They do not deploy the app or apply database migrations. Browser and live integration coverage are separate follow-up work. PR checks use the proposed merge with `main`; standalone branch pushes and pushes to `main` do not trigger this workflow.
 
 ## Routes and environment
 
@@ -82,7 +82,7 @@ This checklist is for the whole team; tasks can be picked up independently where
 - [ ] **Finish refund and status handling.** Validate completed and ID-only updated deliveries, full/partial refunds, and the intended gross versus net revenue labels (`lib/payment-mapping.ts`, `app/ops/page.tsx`).
 - [ ] **Finish delivery reliability.** Handle historical duplicate events and out-of-order deliveries without reverting newer payment state. The current unique event field retains only the latest event ID (`app/api/zeffy/webhook/route.ts`, `supabase/migrations/`).
 - [ ] **Connect the charts to live data.** Replace the examples in `app/ops/mock-charts.tsx` with server-side aggregates; keep totals and ticket-type counts consistent with the agreed mapping (`lib/attendees.ts`, `app/ops/page.tsx`).
-- [ ] **Enable and validate CSV download.** Connect the disabled button to `/api/ops/export`, check all expected rows/columns, retain formula escaping and cookie gating, then remove the Coming soon label (`app/api/ops/export/route.ts`, `lib/csv.ts`).
+- [ ] **Validate CSV against real synced payments.** The download button is connected for database-backed data. After a real Zeffy test payment, compare all expected rows/columns with Zeffy and retain formula escaping and cookie gating (`app/api/ops/export/route.ts`, `lib/csv.ts`, `lib/csv-download.ts`).
 - [ ] **Check the ops experience.** Verify login/logout, expiry and password rotation, mobile layout, empty/error states, readable charts and server-only fetching (`app/ops/`, `lib/ops-auth.ts`, `lib/security.ts`, `app/globals.css`).
 - [ ] **Run integration checks.** Cover invalid/stale signatures, repeated deliveries, ID-only updates, failed API/database requests and refunds. Compare totals and exported rows with Zeffy after a real test payment (`tests/`).
 - [ ] **Deploy and subscribe later.** Use a separate Vercel Hobby project for this repository, the Next.js preset and server env vars. Register the public webhook for `payment.completed` and `payment.updated`, then verify the full flow. No account connection or subscription is required for local development.
