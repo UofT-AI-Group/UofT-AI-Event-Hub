@@ -80,14 +80,85 @@ test("mapping does not fabricate missing or invalid amounts, dates or buyer fiel
   assert.throws(() => mapPayment({}, null));
 });
 
-test("CSV quotes commas/newlines/quotes and neutralizes spreadsheet formulas", () => {
-  const row = { ...mapPayment(payment, null), id: "row-1", created_at: "2026-01-01T00:00:00Z",
-    full_name: 'Doe, "Jane"\nGuest', email: '=HYPERLINK("https://example.com")', ticket_type: "\tformula" };
-  const csv = attendeesCsv([row]);
-  assert.ok(csv.includes('"Doe, ""Jane""\nGuest"'));
-  assert.ok(csv.includes('"\'=HYPERLINK(""https://example.com"")"'));
-  assert.ok(csv.includes('"\'\tformula"'));
-  assert.ok(csv.includes('"5000"'));
-  assert.ok(csv.endsWith("\r\n"));
-  assert.equal(attendeesCsv([]).split("\r\n").length, 2);
+const csvHeader = [
+  "id", "zeffy_payment_id", "zeffy_event_id", "email", "full_name", "ticket_type",
+  "amount_cents", "currency", "status", "paid_at", "created_at", "updated_at",
+].join(",");
+
+const csvAttendee = {
+  id: "row-1", zeffy_payment_id: "payment-1", zeffy_event_id: "event-1",
+  email: "jane@example.com", full_name: "Jane Doe", ticket_type: "General",
+  amount_cents: 5000, currency: "CAD", status: "succeeded",
+  paid_at: "2026-01-01T00:00:00Z", created_at: "2026-01-01T00:00:01Z", updated_at: "2026-01-01T00:00:01Z",
+};
+
+test("CSV exports the exact headers in order for an empty dataset", () => {
+  assert.equal(attendeesCsv([]), `${csvHeader}\r\n`);
+});
+
+test("CSV exports one record per attendee in input order", () => {
+  const secondAttendee = { ...csvAttendee, id: "row-2", zeffy_payment_id: "payment-2" };
+  const [header, ...records] = attendeesCsv([secondAttendee, csvAttendee]).split("\r\n");
+
+  assert.equal(header, csvHeader);
+  assert.equal(records.pop(), "");
+  assert.deepEqual(records.map((record) => record.split(",", 1)[0]), ['"row-2"', '"row-1"']);
+});
+
+test("CSV preserves blank fields, zero amounts, and exact cents across currencies", () => {
+  const incompleteAttendee = { ...csvAttendee, full_name: null, amount_cents: null };
+  delete incompleteAttendee.email;
+  const freeAttendee = { ...csvAttendee, id: "row-2", zeffy_payment_id: "payment-2", amount_cents: 0 };
+  const paidAttendee = {
+    ...csvAttendee, id: "row-3", zeffy_payment_id: "payment-3", amount_cents: 12345, currency: "USD",
+  };
+
+  assert.equal(attendeesCsv([incompleteAttendee, freeAttendee, paidAttendee]), [
+    csvHeader,
+    '"row-1","payment-1","event-1","","","General","","CAD","succeeded",' +
+      '"2026-01-01T00:00:00Z","2026-01-01T00:00:01Z","2026-01-01T00:00:01Z"',
+    '"row-2","payment-2","event-1","jane@example.com","Jane Doe","General","0","CAD","succeeded",' +
+      '"2026-01-01T00:00:00Z","2026-01-01T00:00:01Z","2026-01-01T00:00:01Z"',
+    '"row-3","payment-3","event-1","jane@example.com","Jane Doe","General","12345","USD","succeeded",' +
+      '"2026-01-01T00:00:00Z","2026-01-01T00:00:01Z","2026-01-01T00:00:01Z"',
+    "",
+  ].join("\r\n"));
+});
+
+test("CSV escapes commas and quotes and preserves Unicode and embedded line breaks", () => {
+  const multilineAttendee = {
+    ...csvAttendee,
+    full_name: 'García, "Zoë" — 李',
+    ticket_type: "Atelier\nMatin\r\nAprès-midi",
+  };
+  const nextAttendee = { ...csvAttendee, id: "row-2", zeffy_payment_id: "payment-2" };
+
+  assert.equal(attendeesCsv([multilineAttendee, nextAttendee]), [
+    csvHeader,
+    '"row-1","payment-1","event-1","jane@example.com","García, ""Zoë"" — 李","Atelier\nMatin\r\nAprès-midi",' +
+      '"5000","CAD","succeeded","2026-01-01T00:00:00Z","2026-01-01T00:00:01Z","2026-01-01T00:00:01Z"',
+    '"row-2","payment-2","event-1","jane@example.com","Jane Doe","General","5000","CAD","succeeded",' +
+      '"2026-01-01T00:00:00Z","2026-01-01T00:00:01Z","2026-01-01T00:00:01Z"',
+    "",
+  ].join("\r\n"));
+});
+
+test("CSV neutralizes spreadsheet formulas", () => {
+  const cases = [
+    ['="Guest"', "'=\"\"Guest\"\""],
+    ["+1+1", "'+1+1"],
+    ["-1+1", "'-1+1"],
+    ["@SUM(1)", "'@SUM(1)"],
+    ["  =1+1", "'  =1+1"],
+    [" \t@SUM(1)", "' \t@SUM(1)"],
+    ["\tGeneral", "'\tGeneral"],
+    ["\nGeneral", "'\nGeneral"],
+    ["\rGeneral", "'\rGeneral"],
+    ["\r\nGeneral", "'\r\nGeneral"],
+  ];
+
+  for (const [ticketType, expectedCell] of cases) {
+    const csv = attendeesCsv([{ ...csvAttendee, ticket_type: ticketType }]);
+    assert.ok(csv.includes(`,"${expectedCell}",`), `Expected ${JSON.stringify(ticketType)} to export as text`);
+  }
 });

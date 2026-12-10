@@ -12,6 +12,7 @@ import MetricCard from "./components/MetricCard";
 import StatusNotice from "./components/StatusNotice";
 import Brand from "./components/Brand";
 import ThemeToggle from "./components/ThemeToggle";
+import CsvExport from "./components/CsvExport";
 
 export const dynamic = "force-dynamic";
 
@@ -70,15 +71,9 @@ export default async function Ops() {
             <h1>ConferenceX operations<span className="heading-period">.</span></h1>
             <p className="page-description">A shared view of registrations, payments and the people behind them.</p>
           </div>
-          <div className="export-control">
-            {/* TODO: enable the existing export route after testing real synced data. */}
-            <button className="button button-export" type="button" disabled aria-describedby="export-note">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              Export CSV
-              <span className="button-tag">Coming soon</span>
-            </button>
-            <span id="export-note">CSV download still needs to be connected.</span>
-          </div>
+          <CsvExport disabledReason={sample
+            ? "Sample data is for preview only. CSV export is available when synced data is connected."
+            : failed ? "CSV export is unavailable while sales data cannot be loaded." : undefined} />
         </div>
 
         {sample && <StatusNotice type='info' title='Sample data preview — all data shown is fictional' description='Totals, charts, buyer details and sales are sample data for the UI. Ticket types, prices and dates are illustrative and unconfirmed. Live syncing is not connected yet.' />}
