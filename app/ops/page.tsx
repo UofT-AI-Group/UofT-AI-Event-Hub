@@ -51,6 +51,7 @@ async function Dashboard() {
     try { rows = await getAttendees(); } catch { failed = true; }
   }
   const available = sample || (configured && !failed);
+  const loadedAt = available ? new Date().toISOString() : null;
   const succeeded = rows.filter((row) => row.status === "succeeded");
   const revenue = new Map<string, number>();
   const ticketTypes = new Map<string, number>();
@@ -86,7 +87,7 @@ async function Dashboard() {
             <p className="page-description">A shared view of registrations, payments and the people behind them.</p>
           </div>
           <div className="dashboard-actions">
-            <DashboardRefresh />
+            <DashboardRefresh key={sample ? "sample" : "synced"} loadedAt={loadedAt} sample={sample} />
             <CsvExport disabledReason={sample
               ? "Sample data is for preview only. CSV export is available when synced data is connected."
               : failed ? "CSV export is unavailable while sales data cannot be loaded." : undefined} />

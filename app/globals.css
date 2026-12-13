@@ -124,6 +124,8 @@ svg { display: block; width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
 .eyebrow::before { content: ""; height: 1px; width: 1.75rem; flex-shrink: 0; background: var(--brand); }
 .page-description { max-width: 38rem; margin-top: 1.125rem; color: var(--prose); font: 1.0625rem/1.65 var(--font-sans); }
 .dashboard-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem; }
+.refresh-control { display: grid; justify-items: start; gap: .65rem; }
+.refresh-control p { margin: 0; font-size: .8125rem; color: var(--muted); }
 .button-refresh[aria-disabled="true"] { cursor: progress; color: var(--muted); }
 .export-control { display: flex; flex-direction: column; align-items: flex-end; gap: .65rem; padding-bottom: .3rem; }
 .export-control > span { max-width: 15rem; color: var(--muted); font-size: .8125rem; text-align: right; }
