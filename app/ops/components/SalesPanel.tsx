@@ -29,9 +29,8 @@ const SalesPanel = ({ rows, sample, available, failed }: SalesPanelProps) => {
               : "Awaiting data"}
         </span>
       </div>
-      {rows.length ? (
-        <SaleBrowser rows={rows} sample={sample} />
-      ) : (
+      <SaleBrowser rows={rows} sample={sample} failed={failed} />
+      {rows.length === 0 && (
         <div
           className="table-scroll"
           tabIndex={0}

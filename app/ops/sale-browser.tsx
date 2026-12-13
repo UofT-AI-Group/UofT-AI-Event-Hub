@@ -22,7 +22,7 @@ function formatPaidAt(value: string | null) {
     .replace(".000Z", " UTC");
 }
 
-function SaleBrowser({ rows, sample }: { rows: Attendee[]; sample: boolean }) {
+function SaleBrowser({ rows, sample, failed }: { rows: Attendee[]; sample: boolean; failed: boolean }) {
   // state
   const [query, setQuery] = useState("");
   // null means no filter; every actual label (including "All") stays selectable.
@@ -31,21 +31,22 @@ function SaleBrowser({ rows, sample }: { rows: Attendee[]; sample: boolean }) {
   const [sortKey, setSortKey] = useState<SortKey>("date");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(1);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
 
-  //ticket types and payment statuses for filters
+  // Keep an active filter selectable even when refreshed rows no longer include it.
   const ticket_types = useMemo(
     () =>
-      [...new Set(rows.map((r) => r.ticket_type))]
+      [...new Set(rows.map((r) => r.ticket_type).concat(ticketType))]
         .filter((t): t is string => t != null)
         .sort(),
-    [rows],
+    [rows, ticketType],
   );
   const payment_statuses = useMemo(
     () =>
-      [...new Set(rows.map((r) => r.status))]
+      [...new Set(rows.map((r) => r.status).concat(status))]
         .filter((s): s is string => s != null)
         .sort(),
-    [rows],
+    [rows, status],
   );
 
   const result = useMemo(() => {
@@ -86,6 +87,9 @@ function SaleBrowser({ rows, sample }: { rows: Attendee[]; sample: boolean }) {
   // pagination after filtering and sorting
   const totalPages = Math.max(1, Math.ceil(result.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
+  if (!failed && page !== currentPage) setPage(currentPage);
+  if (rows.length === 0) return null;
+
   const start = (currentPage - 1) * PAGE_SIZE;
   const pageRows = result.slice(start, start + PAGE_SIZE);
 
@@ -114,6 +118,15 @@ function SaleBrowser({ rows, sample }: { rows: Attendee[]; sample: boolean }) {
     setTicketType(null);
     setStatus(null);
     setPage(1);
+  }
+
+  function toggleDetails(id: string) {
+    setExpandedIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   }
 
   const hasFilters =
@@ -264,7 +277,7 @@ function SaleBrowser({ rows, sample }: { rows: Attendee[]; sample: boolean }) {
               </thead>
 
               <tbody>
-                <SalesRows rows={pageRows.map((row) => {
+                <SalesRows expandedIds={expandedIds} onToggle={toggleDetails} rows={pageRows.map((row) => {
                   const amount = formatMoney(row.amount_cents, row.currency);
                   const statusBadge = <span className={`badge ${row.status === "succeeded" ? "badge-success" : ""}`}>{row.status || "Unknown"}</span>;
                   return {
