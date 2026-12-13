@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { isOpsAuthenticated } from "@/lib/ops-auth";
 import { hasSupabaseConfig } from "@/lib/supabase";
@@ -29,6 +30,18 @@ function money(cents: number, currency: string | null) {
 
 export default async function Ops() {
   if (!await isOpsAuthenticated()) redirect("/ops/login");
+  return (
+    <Suspense fallback={
+      <main className="dashboard">
+        <p className="page-description" role="status">Loading dashboard…</p>
+      </main>
+    }>
+      <Dashboard />
+    </Suspense>
+  );
+}
+
+async function Dashboard() {
   const configured = hasSupabaseConfig();
   const sample = !configured;
   let rows: Attendee[] = sample ? sampleAttendees : [];
