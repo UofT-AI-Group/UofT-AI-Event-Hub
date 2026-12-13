@@ -78,7 +78,7 @@ const SalesPanel = ({ rows, sample, available, failed }: SalesPanelProps) => {
                   </strong>
                   <p>
                     {failed
-                      ? "Refresh after checking your data connection."
+                      ? <a href="#dashboard-refresh">Go to the Retry button</a>
                       : "Payments will appear here after Zeffy sync is connected."}
                   </p>
                 </td>

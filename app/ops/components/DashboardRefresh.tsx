@@ -3,7 +3,13 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-export default function DashboardRefresh({ loadedAt, sample }: { loadedAt: string | null; sample: boolean }) {
+type DashboardRefreshProps = {
+  loadedAt: string | null;
+  sample: boolean;
+  failed: boolean;
+};
+
+export default function DashboardRefresh({ loadedAt, sample, failed }: DashboardRefreshProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const inFlight = useRef(false);
@@ -23,10 +29,11 @@ export default function DashboardRefresh({ loadedAt, sample }: { loadedAt: strin
     startTransition(() => router.refresh());
   }
 
+  const actionLabel = failed ? "Retry" : "Refresh";
   return (
     <div className="refresh-control">
-      <button className="button button-quiet button-refresh" type="button" aria-disabled={pending} onClick={refresh}>
-        <span aria-live="polite">{pending ? "Refreshing…" : "Refresh"}</span>
+      <button id="dashboard-refresh" className="button button-quiet button-refresh" type="button" aria-disabled={pending} onClick={refresh}>
+        <span aria-live="polite">{pending ? "Refreshing…" : actionLabel}</span>
       </button>
       <p>
         {sample ? "Sample preview last refreshed" : "Last refreshed"}<br />

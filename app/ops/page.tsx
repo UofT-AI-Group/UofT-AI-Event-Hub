@@ -87,7 +87,7 @@ async function Dashboard() {
             <p className="page-description">A shared view of registrations, payments and the people behind them.</p>
           </div>
           <div className="dashboard-actions">
-            <DashboardRefresh key={sample ? "sample" : "synced"} loadedAt={loadedAt} sample={sample} />
+            <DashboardRefresh key={sample ? "sample" : "synced"} loadedAt={loadedAt} sample={sample} failed={failed} />
             <CsvExport disabledReason={sample
               ? "Sample data is for preview only. CSV export is available when synced data is connected."
               : failed ? "CSV export is unavailable while sales data cannot be loaded." : undefined} />
@@ -95,7 +95,7 @@ async function Dashboard() {
         </div>
 
         {sample && <StatusNotice type='info' title='Sample data preview — all data shown is fictional' description='Totals, charts, buyer details and sales are sample data for the UI. Ticket types, prices and dates are illustrative and unconfirmed. Live syncing is not connected yet.' />}
-        {failed && <StatusNotice type='error' title='Sales data is unavailable' description='Unable to load attendees. Check the Supabase connection and migration, then refresh. The charts below are mock previews.' />}
+        {failed && <StatusNotice type='error' title='Sales data is unavailable' description='Select Retry to load attendees again. If the problem persists, check the Supabase connection and migration. The charts below are mock previews.' />}
 
         <section className="overview-section" aria-labelledby="overview-heading">
           <div className="section-heading">
