@@ -14,6 +14,7 @@ import StatusNotice from "./components/StatusNotice";
 import Brand from "./components/Brand";
 import ThemeToggle from "./components/ThemeToggle";
 import CsvExport from "./components/CsvExport";
+import DashboardRefresh from "./components/DashboardRefresh";
 
 export const dynamic = "force-dynamic";
 
@@ -84,9 +85,12 @@ async function Dashboard() {
             <h1>ConferenceX operations<span className="heading-period">.</span></h1>
             <p className="page-description">A shared view of registrations, payments and the people behind them.</p>
           </div>
-          <CsvExport disabledReason={sample
-            ? "Sample data is for preview only. CSV export is available when synced data is connected."
-            : failed ? "CSV export is unavailable while sales data cannot be loaded." : undefined} />
+          <div className="dashboard-actions">
+            <DashboardRefresh />
+            <CsvExport disabledReason={sample
+              ? "Sample data is for preview only. CSV export is available when synced data is connected."
+              : failed ? "CSV export is unavailable while sales data cannot be loaded." : undefined} />
+          </div>
         </div>
 
         {sample && <StatusNotice type='info' title='Sample data preview — all data shown is fictional' description='Totals, charts, buyer details and sales are sample data for the UI. Ticket types, prices and dates are illustrative and unconfirmed. Live syncing is not connected yet.' />}
