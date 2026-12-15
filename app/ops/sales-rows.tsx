@@ -1,21 +1,14 @@
-"use client";
-
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 type SalesRow = { id: string; buyer: ReactNode; cells: ReactNode; details: ReactNode };
 
-export function SalesRows({ rows }: { rows: SalesRow[] }) {
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+type SalesRowsProps = {
+  rows: SalesRow[];
+  expandedIds: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+};
 
-  function toggleDetails(id: string) {
-    setExpandedIds((previous) => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
+export function SalesRows({ rows, expandedIds, onToggle }: SalesRowsProps) {
   return rows.map(({ id, buyer, cells, details }) => {
     const expanded = expandedIds.has(id);
     const detailsId = `payment-details-${id}`;
@@ -30,7 +23,7 @@ export function SalesRows({ rows }: { rows: SalesRow[] }) {
               className="button button-quiet sales-details-toggle"
               aria-expanded={expanded}
               aria-controls={detailsId}
-              onClick={() => toggleDetails(id)}
+              onClick={() => onToggle(id)}
             >
               {expanded ? "Collapse details" : "Expand details"}
             </button>

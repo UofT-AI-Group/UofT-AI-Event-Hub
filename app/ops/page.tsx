@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { isOpsAuthenticated } from "@/lib/ops-auth";
 import { hasSupabaseConfig } from "@/lib/supabase";
@@ -13,6 +14,7 @@ import StatusNotice from "./components/StatusNotice";
 import Brand from "./components/Brand";
 import ThemeToggle from "./components/ThemeToggle";
 import CsvExport from "./components/CsvExport";
+import DashboardRefresh from "./components/DashboardRefresh";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,18 @@ function money(cents: number, currency: string | null) {
 
 export default async function Ops() {
   if (!await isOpsAuthenticated()) redirect("/ops/login");
+  return (
+    <Suspense fallback={
+      <main className="dashboard">
+        <p className="page-description" role="status">Loading dashboard…</p>
+      </main>
+    }>
+      <Dashboard />
+    </Suspense>
+  );
+}
+
+async function Dashboard() {
   const configured = hasSupabaseConfig();
   const sample = !configured;
   let rows: Attendee[] = sample ? sampleAttendees : [];
@@ -37,6 +51,7 @@ export default async function Ops() {
     try { rows = await getAttendees(); } catch { failed = true; }
   }
   const available = sample || (configured && !failed);
+  const loadedAt = available ? new Date().toISOString() : null;
   const succeeded = rows.filter((row) => row.status === "succeeded");
   const revenue = new Map<string, number>();
   const ticketTypes = new Map<string, number>();
@@ -71,13 +86,16 @@ export default async function Ops() {
             <h1>ConferenceX operations<span className="heading-period">.</span></h1>
             <p className="page-description">A shared view of registrations, payments and the people behind them.</p>
           </div>
-          <CsvExport disabledReason={sample
-            ? "Sample data is for preview only. CSV export is available when synced data is connected."
-            : failed ? "CSV export is unavailable while sales data cannot be loaded." : undefined} />
+          <div className="dashboard-actions">
+            <DashboardRefresh key={sample ? "sample" : "synced"} loadedAt={loadedAt} sample={sample} failed={failed} />
+            <CsvExport disabledReason={sample
+              ? "Sample data is for preview only. CSV export is available when synced data is connected."
+              : failed ? "CSV export is unavailable while sales data cannot be loaded." : undefined} />
+          </div>
         </div>
 
         {sample && <StatusNotice type='info' title='Sample data preview — all data shown is fictional' description='Totals, charts, buyer details and sales are sample data for the UI. Ticket types, prices and dates are illustrative and unconfirmed. Live syncing is not connected yet.' />}
-        {failed && <StatusNotice type='error' title='Sales data is unavailable' description='Unable to load attendees. Check the Supabase connection and migration, then refresh. The charts below are mock previews.' />}
+        {failed && <StatusNotice type='error' title='Sales data is unavailable' description='Select Retry to load attendees again. If the problem persists, check the Supabase connection and migration. The charts below are mock previews.' />}
 
         <section className="overview-section" aria-labelledby="overview-heading">
           <div className="section-heading">

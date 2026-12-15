@@ -29,9 +29,8 @@ const SalesPanel = ({ rows, sample, available, failed }: SalesPanelProps) => {
               : "Awaiting data"}
         </span>
       </div>
-      {rows.length ? (
-        <SaleBrowser rows={rows} sample={sample} />
-      ) : (
+      <SaleBrowser rows={rows} sample={sample} failed={failed} />
+      {rows.length === 0 && (
         <div
           className="table-scroll"
           tabIndex={0}
@@ -78,7 +77,7 @@ const SalesPanel = ({ rows, sample, available, failed }: SalesPanelProps) => {
                   </strong>
                   <p>
                     {failed
-                      ? "Refresh after checking your data connection."
+                      ? <a href="#dashboard-refresh">Go to the Retry button</a>
                       : "Payments will appear here after Zeffy sync is connected."}
                   </p>
                 </td>
