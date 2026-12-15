@@ -153,7 +153,10 @@ test("a delayed refresh keeps the last view and admits only one request", async 
   await page.waitForLoadState("networkidle");
   const stamp = page.locator(".refresh-control time");
   const first = await stamp.getAttribute("datetime");
-  assert.match(await stamp.innerText(), / UTC$/);
+  assert.equal(await stamp.innerText(), await stamp.evaluate(el => (
+    new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "long" })
+      .format(new Date(el.dateTime))
+  )));
   assert.ok(Date.parse(first) >= startedAt && Date.parse(first) <= Date.now());
 
   const delayed = Promise.withResolvers();

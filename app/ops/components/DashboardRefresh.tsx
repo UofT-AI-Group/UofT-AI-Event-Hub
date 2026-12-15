@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import LocalTime from "./LocalTime";
 
 type DashboardRefreshProps = {
   loadedAt: string | null;
@@ -38,7 +39,7 @@ export default function DashboardRefresh({ loadedAt, sample, failed }: Dashboard
       <p>
         {sample ? "Sample preview last refreshed" : "Last refreshed"}<br />
         {lastSuccess
-          ? <time dateTime={lastSuccess}>{lastSuccess.slice(0, 19).replace("T", " ")} UTC</time>
+          ? <LocalTime value={lastSuccess} />
           : "Not loaded yet"}
       </p>
     </div>
