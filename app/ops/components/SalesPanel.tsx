@@ -7,9 +7,14 @@ interface SalesPanelProps {
   sample: boolean;
   available: boolean;
   failed: boolean;
+  totalRows?: number;
+  rangeActive?: boolean;
+  rangeKey?: string;
 }
 
-const SalesPanel = ({ rows, sample, available, failed }: SalesPanelProps) => {
+const SalesPanel = ({ rows, sample, available, failed, totalRows = rows.length, rangeActive = false, rangeKey }: SalesPanelProps) => {
+  const rowCount = rangeActive ? `${rows.length} of ${totalRows} rows` : `${rows.length} rows`;
+  const emptyRange = rangeActive && totalRows > 0;
   return (
     <section className="panel sales-panel" aria-labelledby="recent">
       <div className="panel-heading">
@@ -23,13 +28,13 @@ const SalesPanel = ({ rows, sample, available, failed }: SalesPanelProps) => {
         </div>
         <span className={`badge ${sample ? "badge-preview" : ""}`}>
           {sample
-            ? `Sample data · ${rows.length} rows`
+            ? `Sample data · ${rowCount}`
             : available
-              ? `${rows.length} rows`
+              ? rowCount
               : "Awaiting data"}
         </span>
       </div>
-      <SaleBrowser rows={rows} sample={sample} failed={failed} />
+      <SaleBrowser rows={rows} sample={sample} failed={failed} rangeKey={rangeKey} />
       {rows.length === 0 && (
         <div
           className="table-scroll"
@@ -73,12 +78,16 @@ const SalesPanel = ({ rows, sample, available, failed }: SalesPanelProps) => {
                   <strong>
                     {failed
                       ? "Sales could not be loaded"
-                      : "No sales recorded yet"}
+                      : emptyRange
+                        ? "No sales in the selected dates"
+                        : "No sales recorded yet"}
                   </strong>
                   <p>
                     {failed
                       ? <a href="#dashboard-refresh">Go to the Retry button</a>
-                      : "Payments will appear here after Zeffy sync is connected."}
+                      : emptyRange
+                        ? <a href="#date-range-heading">Change or clear the date range</a>
+                        : "Payments will appear here after Zeffy sync is connected."}
                   </p>
                 </td>
               </tr>

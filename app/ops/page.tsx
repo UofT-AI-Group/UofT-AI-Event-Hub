@@ -6,7 +6,9 @@ import { getAttendees } from "@/lib/attendees";
 import type { Attendee } from "@/lib/attendee-types";
 import { logout } from "@/app/ops/actions";
 import { MockCharts } from "@/app/ops/mock-charts";
-import { sampleAttendees, sampleDailySales, sampleTicketMix } from "@/lib/sample-data";
+import { sampleAttendees } from "@/lib/sample-data";
+import { ALL_DATES, filterByDateRange, hasBounds, parseDateRange } from "@/lib/date-range";
+import { availableDates, rangeLabel, salesTimeline, summarizePayments, ticketMix } from "@/lib/dashboard-aggregates";
 
 import SalesPanel from "./components/SalesPanel";
 import MetricCard from "./components/MetricCard";
@@ -15,21 +17,18 @@ import Brand from "./components/Brand";
 import ThemeToggle from "./components/ThemeToggle";
 import CsvExport from "./components/CsvExport";
 import DashboardRefresh from "./components/DashboardRefresh";
+import DateRangeControls from "./components/DateRangeControls";
 
 export const dynamic = "force-dynamic";
 
-// Keep the preview data unchanged while using the v2 site's brand palette.
 const chartColors = ["var(--chart-primary)", "var(--chart-secondary)", "var(--chart-tertiary)"];
-const ticketMix = sampleTicketMix.map((ticket, index) => ({
-  ...ticket,
-  color: chartColors[index % chartColors.length],
-}));
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 function money(cents: number, currency: string | null) {
   return `${(cents / 100).toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency || "(currency unknown)"}`;
 }
 
-export default async function Ops() {
+export default async function Ops({ searchParams }: { searchParams: SearchParams }) {
   if (!await isOpsAuthenticated()) redirect("/ops/login");
   return (
     <Suspense fallback={
@@ -37,12 +36,13 @@ export default async function Ops() {
         <p className="page-description" role="status">Loading dashboard…</p>
       </main>
     }>
-      <Dashboard />
+      <Dashboard searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Dashboard() {
+async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
   const configured = hasSupabaseConfig();
   const sample = !configured;
   let rows: Attendee[] = sample ? sampleAttendees : [];
@@ -52,17 +52,16 @@ async function Dashboard() {
   }
   const available = sample || (configured && !failed);
   const loadedAt = available ? new Date().toISOString() : null;
-  const succeeded = rows.filter((row) => row.status === "succeeded");
-  const revenue = new Map<string, number>();
-  const ticketTypes = new Map<string, number>();
-  for (const row of succeeded) {
-    const type = row.ticket_type || "Unknown";
-    ticketTypes.set(type, (ticketTypes.get(type) ?? 0) + 1);
-    if (row.amount_cents !== null) {
-      const currency = row.currency || "";
-      revenue.set(currency, (revenue.get(currency) ?? 0) + row.amount_cents);
-    }
-  }
+  const rangeResult = parseDateRange(params.start, params.end);
+  const range = rangeResult.ok ? rangeResult.range : ALL_DATES;
+  const rangeActive = hasBounds(range);
+  const selectedRange = rangeLabel(range);
+  const { rows: rangedRows, excludedUndated } = filterByDateRange(rows, range);
+  const summary = summarizePayments(rangedRows);
+  const timeline = salesTimeline(rangedRows, range);
+  const mix = ticketMix(summary).map((ticket, index) => ({ ...ticket, color: chartColors[index % chartColors.length] }));
+  const dataDates = available ? availableDates(rows) : null;
+  const inRange = rangeActive ? " in the selected dates" : "";
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to overview</a>
@@ -95,7 +94,16 @@ async function Dashboard() {
         </div>
 
         {sample && <StatusNotice type='info' title='Sample data preview — all data shown is fictional' description='Totals, charts, buyer details and sales are sample data for the UI. Ticket types, prices and dates are illustrative and unconfirmed. Live syncing is not connected yet.' />}
-        {failed && <StatusNotice type='error' title='Sales data is unavailable' description='Select Retry to load attendees again. If the problem persists, check the Supabase connection and migration. The charts below are mock previews.' />}
+        {failed && <StatusNotice type='error' title='Sales data is unavailable' description='Select Retry to load attendees again. If the problem persists, check the Supabase connection and migration.' />}
+
+        <DateRangeControls
+          start={rangeResult.ok ? range.start : rangeResult.start}
+          end={rangeResult.ok ? range.end : rangeResult.end}
+          errors={rangeResult.ok ? [] : rangeResult.errors}
+          status={!rangeResult.ok ? "Range not applied — showing all dates" : rangeActive ? `Showing ${selectedRange}` : "Showing all dates"}
+          available={dataDates ? `${sample ? "Sample payments" : "Payments on record"}: ${rangeLabel(dataDates)}.` : null}
+          excludedUndated={excludedUndated}
+        />
 
         <section className="overview-section" aria-labelledby="overview-heading">
           <div className="section-heading">
@@ -103,24 +111,24 @@ async function Dashboard() {
             <span className={`badge ${sample ? "badge-preview" : ""}`}>{sample ? "Sample data" : available ? "Synced data" : "Awaiting data"}</span>
           </div>
           <dl className="metrics-grid">
-            <MetricCard title="Succeeded payments" value={available ? succeeded.length.toLocaleString("en-CA") : "—"} description="Completed ticket payment rows" />
-            <MetricCard title="Total revenue" value={!available ? "—" : revenue.size ? [...revenue].map(([currency, cents]) => <span key={currency}>{money(cents, currency)}</span>) : "No revenue recorded"} description="Gross revenue from succeeded payments" valueClassName="revenue-value" />
-            <MetricCard title={sample ? "Sample payment rows" : "Synced payment rows"} value={available ? rows.length.toLocaleString("en-CA") : "—"} description="All statuses, including refunded payments" />
+            <MetricCard title="Succeeded payments" value={available ? summary.succeededCount.toLocaleString("en-CA") : "—"} description={`Completed ticket payment rows${inRange}`} />
+            <MetricCard title="Total revenue" value={!available ? "—" : summary.revenue.length ? summary.revenue.map(({ currency, cents }) => <span key={currency}>{money(cents, currency)}</span>) : "No revenue recorded"} description={`Gross revenue from succeeded payments${inRange}`} valueClassName="revenue-value" />
+            <MetricCard title={sample ? "Sample payment rows" : "Synced payment rows"} value={available ? summary.totalRows.toLocaleString("en-CA") : "—"} description={`All statuses, including refunded payments${inRange}`} />
           </dl>
           <p className="data-note">{sample && "Sample totals only. "}Each row represents a payment, so multi-ticket orders are counted once. Partial refunds are not deducted from gross revenue.</p>
         </section>
 
-        <MockCharts DailySales={sampleDailySales} TicketMix={ticketMix} />
+        <MockCharts timeline={timeline} ticketMix={mix} sample={sample} available={available} rangeActive={rangeActive} rangeLabel={selectedRange} />
 
         <section className="panel ticket-summary" aria-labelledby="ticket-types">
           <div className="panel-heading">
-            <div><h2 id="ticket-types">Ticket type summary</h2><p>{sample ? "Illustrative ticket types and succeeded sample payments" : "Succeeded payment rows from your synced sales"}</p></div>
+            <div><h2 id="ticket-types">Ticket type summary</h2><p>{sample ? "Illustrative ticket types and succeeded sample payments" : "Succeeded payment rows from your synced sales"}{rangeActive && ` · ${selectedRange}`}</p></div>
             <span className={`badge ${sample ? "badge-preview" : ""}`}>{sample ? "Sample data" : "Actual data"}</span>
           </div>
-          {failed ? <p className="empty-summary">Ticket counts are temporarily unavailable.</p> : ticketTypes.size ? <ul className="type-counts">{[...ticketTypes].sort(([a], [b]) => a.localeCompare(b)).map(([type, count]) => <li key={type}><span>{type}</span><strong>{count.toLocaleString("en-CA")}</strong></li>)}</ul> : <p className="empty-summary">No succeeded payments yet. Ticket types will appear after the first sync.</p>}
+          {failed ? <p className="empty-summary">Ticket counts are temporarily unavailable.</p> : summary.ticketTypes.length ? <ul className="type-counts">{summary.ticketTypes.map(({ label, count }) => <li key={label}><span>{label}</span><strong>{count.toLocaleString("en-CA")}</strong></li>)}</ul> : <p className="empty-summary">{rangeActive && rows.length > 0 ? "No succeeded payments in the selected dates." : "No succeeded payments yet. Ticket types will appear after the first sync."}</p>}
         </section>
 
-        <SalesPanel rows={rows} sample={sample} available={available} failed={failed} />
+        <SalesPanel rows={rangedRows} totalRows={rows.length} rangeActive={rangeActive} rangeKey={`${range.start ?? ""}|${range.end ?? ""}`} sample={sample} available={available} failed={failed} />
 
         <footer className="dashboard-footer"><span>UofT AI · ConferenceX operations</span><span>Tickets, emails and check-in are managed in Zeffy.</span></footer>
       </main>
