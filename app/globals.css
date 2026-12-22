@@ -170,7 +170,7 @@ svg { display: block; width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
 .chart-bars { position: absolute; inset: 0; display: flex; gap: 1rem; align-items: flex-end; justify-content: space-around; padding-inline: .5rem; }
 .chart-column { position: relative; display: flex; height: 100%; flex: 1; align-items: flex-end; justify-content: center; }
 .chart-bar { position: relative; width: min(100%, 2.25rem); background: var(--chart-secondary); }
-.chart-column:nth-child(6) .chart-bar { background: var(--brand); }
+.chart-column.is-peak .chart-bar { background: var(--brand); }
 .bar-value { position: absolute; left: 50%; top: -1.7rem; transform: translateX(-50%); font-size: .875rem; color: var(--prose); font-variant-numeric: tabular-nums; }
 .bar-label { position: absolute; bottom: -1.75rem; left: 50%; transform: translateX(-50%); font-size: .8125rem; color: var(--muted); }
 .chart-note { border-top: 1px solid var(--border); padding-top: 1rem; color: var(--muted); font: .875rem/1.6 var(--font-sans); }
@@ -179,6 +179,11 @@ svg { display: block; width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
 .mix-label strong { font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .mix-track { height: .375rem; background: var(--track); overflow: hidden; }
 .mix-track > div { height: 100%; }
+
+.daily-chart.is-dense .chart-bars { gap: .25rem; padding-inline: .25rem; }
+.daily-chart.is-dense .bar-value { display: none; }
+.daily-chart.is-dense .bar-label { white-space: nowrap; }
+.chart-empty { display: grid; place-items: center; min-height: 12.75rem; margin: 2.5rem 0 1.5rem; padding: 1.5rem; border: 1px dashed var(--edge); color: var(--muted); text-align: center; font: .875rem/1.6 var(--font-sans); }
 
 .ticket-summary { margin-top: 1.5rem; padding: 1.75rem; }
 .empty-summary { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); color: var(--muted); font: .875rem/1.6 var(--font-sans); }
@@ -258,6 +263,17 @@ tbody tr:hover { background: var(--raised); }
 .login-footer { border-top: 1px solid var(--border); padding-top: 1.5rem; margin-top: 1.75rem; color: var(--muted); font: .875rem/1.6 var(--font-sans); }
 .login-page-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; width: 100%; max-width: 86rem; margin-inline: auto; padding: 1.5rem 3rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .8125rem; }
 
+.date-range-panel { margin-top: 2rem; padding: 1.75rem; }
+.date-range-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem 2rem; }
+.date-range-heading p { max-width: 44rem; margin-top: .5rem; color: var(--muted); font: .875rem/1.6 var(--font-sans); }
+.date-range-heading .date-range-status { margin-top: .35rem; color: var(--brand-text); font: .875rem/1.6 var(--font-mono); }
+.date-range-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; margin-top: 1.5rem; }
+.date-range-form .button { min-height: 3rem; }
+.date-range-form .button[aria-disabled="true"] { cursor: progress; color: var(--muted); }
+.control input[aria-invalid="true"] { border-color: var(--danger); }
+.date-range-errors ul { margin: 1rem 0 0; padding: 0; list-style: none; color: var(--danger); font: .875rem/1.6 var(--font-sans); }
+.date-range-note { margin-top: 1rem; color: var(--muted); font: .8125rem/1.6 var(--font-sans); }
+
 @media (max-width: 1100px) {
   .topbar-inner { padding-inline: 2rem; }
   .topbar-actions { gap: 1.25rem; }
@@ -310,7 +326,9 @@ tbody tr:hover { background: var(--raised); }
   .metric-card:last-child { border-bottom: 0; }
   .metric-card dd { margin-block: .5rem; font-size: 3.5rem; }
   .metric-card .revenue-value { font-size: 2.5rem; line-height: 1.5; }
-  .chart-panel, .ticket-summary { padding: 1.25rem; }
+  .chart-panel, .ticket-summary, .date-range-panel { padding: 1.25rem; }
+  .date-range-panel { margin-top: 1.5rem; }
+  .date-range-form .button { flex: 1 1 auto; }
   .panel-heading { gap: 1rem; flex-wrap: wrap; }
   .chart-bars { gap: .6rem; padding-inline: .25rem; }
   .chart-scale { width: 1.5rem; }

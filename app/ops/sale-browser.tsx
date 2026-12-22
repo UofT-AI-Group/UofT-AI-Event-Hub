@@ -22,7 +22,7 @@ function formatPaidAt(value: string | null) {
     .replace(".000Z", " UTC");
 }
 
-function SaleBrowser({ rows, sample, failed }: { rows: Attendee[]; sample: boolean; failed: boolean }) {
+function SaleBrowser({ rows, sample, failed, rangeKey = "" }: { rows: Attendee[]; sample: boolean; failed: boolean; rangeKey?: string }) {
   // state
   const [query, setQuery] = useState("");
   // null means no filter; every actual label (including "All") stays selectable.
@@ -32,6 +32,12 @@ function SaleBrowser({ rows, sample, failed }: { rows: Attendee[]; sample: boole
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(1);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const [seenRangeKey, setSeenRangeKey] = useState(rangeKey);
+
+  if (rangeKey !== seenRangeKey) {
+    setSeenRangeKey(rangeKey);
+    setPage(1);
+  }
 
   // Keep an active filter selectable even when refreshed rows no longer include it.
   const ticket_types = useMemo(

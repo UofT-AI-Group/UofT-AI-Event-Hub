@@ -189,7 +189,7 @@ test("a delayed refresh keeps the last view and admits only one request", async 
     assert.ok(await item.getByText("1", { exact: true }).isVisible(), ticket);
   }
   const charts = page.getByRole("region", { name: "Sales at a glance" });
-  assert.ok(await charts.getByText("Sample data", { exact: true }).isVisible());
+  assert.ok(await charts.getByText("Synced data", { exact: true }).isVisible());
   assert.equal(reads, 2);
   assert.equal(navigations, 0);
   assert.equal(page.url(), url);
