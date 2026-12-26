@@ -285,7 +285,7 @@ function SaleBrowser({ rows, sample, failed, rangeKey = "" }: { rows: Attendee[]
                             <tbody>
                                 <SalesRows expandedIds={expandedIds} onToggle={toggleDetails} rows={pageRows.map((row) => {
                                     const amount = formatMoney(row.amount_cents, row.currency);
-                                    var badgeStatus = "badge-success"
+                                    let badgeStatus = "badge-success"
                                     switch (row.status) {
                                         case "succeeded":
                                             badgeStatus = "badge-success";
