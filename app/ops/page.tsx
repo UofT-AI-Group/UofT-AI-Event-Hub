@@ -15,6 +15,7 @@ import MetricCard from "./components/MetricCard";
 import StatusNotice from "./components/StatusNotice";
 import Brand from "./components/Brand";
 import ThemeToggle from "./components/ThemeToggle";
+import TopbarMenu from "./components/TopbarMenu";
 import CsvExport from "./components/CsvExport";
 import DashboardRefresh from "./components/DashboardRefresh";
 import DateRangeControls from "./components/DateRangeControls";
@@ -72,8 +73,11 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
             <a className="topbar-link" href="#overview-heading">Overview</a>
             <a className="topbar-link" href="#recent">Sales</a>
             <span className="workspace-label">{sample ? "Sample workspace" : "Internal workspace"}</span>
-            <ThemeToggle />
-            <form action={logout}><button className="button button-quiet" type="submit">Sign out</button></form>
+            <div className="topbar-inline-actions">
+              <ThemeToggle />
+              <form action={logout}><button className="button button-quiet" type="submit">Sign out</button></form>
+            </div>
+            <TopbarMenu />
           </nav>
         </div>
       </header>
